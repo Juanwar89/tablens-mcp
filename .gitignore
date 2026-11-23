@@ -1,0 +1,9 @@
+*.exe
+*.o
+*.obj
+__pycache__/
+*.pyc
+.tablens_token
+dist/
+tmp/
+.DS_Store

@@ -1,0 +1,273 @@
+"""JSON-RPC 2.0 MCP stdio server exposing TabLens tools without third-party dependencies."""
+
+from __future__ import annotations
+
+import json
+from typing import Any, TextIO
+
+from . import __version__
+from .store import TabLensStore
+
+TOOLS_SPEC: list[dict[str, Any]] = [
+    {
+        "name": "check_bridge_status",
+        "description": "Check whether the local TabLens Chrome bridge is running, how many tabs are shared, and how many actions await user approval.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "list_shared_tabs",
+        "description": "List Chrome tabs that the user explicitly opted in to share with TabLens.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "get_tab_dom",
+        "description": "Return the redacted semantic DOM snapshot (headings, interactive elements, visible text) for a shared tab.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "tab_id": {"type": "string", "description": "Identifier of the shared tab"},
+                "max_chars": {"type": "integer", "minimum": 500, "maximum": 100000, "description": "Optional character cap for serialized DOM output"},
+            },
+            "required": ["tab_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "get_tab_console_errors",
+        "description": "Return captured console errors/warnings and failed network summaries (with secrets scrubbed) for a shared tab.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "tab_id": {"type": "string", "description": "Identifier of the shared tab"},
+            },
+            "required": ["tab_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "get_tab_screenshot",
+        "description": "Return the latest visible viewport PNG screenshot captured from a shared tab.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "tab_id": {"type": "string", "description": "Identifier of the shared tab"},
+            },
+            "required": ["tab_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "request_tab_action",
+        "description": "Propose a safe DOM interaction (click, fill, scroll, focus) on a shared tab. Never executes automatically; enters pending_approval until the user clicks Approve in the Chrome extension.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "tab_id": {"type": "string", "description": "Identifier of the shared tab"},
+                "action": {"type": "string", "enum": ["click", "fill", "scroll", "focus"]},
+                "selector": {"type": "string", "description": "Target CSS selector"},
+                "value": {"type": "string", "description": "Text value for fill action (optional)"},
+                "reason": {"type": "string", "description": "Clear user-facing explanation of why this action is requested"},
+            },
+            "required": ["tab_id", "action", "selector", "reason"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "get_action_status",
+        "description": "Check whether a proposed tab action was approved, rejected, failed, or is still pending_approval.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action_id": {"type": "string", "description": "Identifier returned by request_tab_action"},
+            },
+            "required": ["action_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "get_redaction_audit",
+        "description": "Return cumulative counts of secrets (JWTs, API keys, Bearer headers, credit cards, passwords) scrubbed automatically.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": False,
+        },
+    },
+]
+
+
+class TabLensMcpRouter:
+    def __init__(self, store: TabLensStore, bridge_port: int) -> None:
+        self.store = store
+        self.bridge_port = bridge_port
+
+    def handle_message(self, msg: dict[str, Any]) -> dict[str, Any] | None:
+        req_id = msg.get("id")
+        method = msg.get("method")
+        params = msg.get("params") or {}
+
+        if not isinstance(method, str):
+            return self._error(req_id, -32600, "Invalid Request: missing method")
+
+        if method == "notifications/initialized" or method.startswith("notifications/"):
+            return None
+
+        if method == "initialize":
+            client_proto = str(params.get("protocolVersion") or "2024-11-05")
+            proto = client_proto if client_proto in ("2024-11-05", "2025-03-26") else "2024-11-05"
+            return self._result(
+                req_id,
+                {
+                    "protocolVersion": proto,
+                    "capabilities": {"tools": {"listChanged": False}},
+                    "serverInfo": {"name": "tablens-mcp", "version": __version__},
+                },
+            )
+
+        if method == "ping":
+            return self._result(req_id, {})
+
+        if method == "tools/list":
+            return self._result(req_id, {"tools": TOOLS_SPEC})
+
+        if method == "tools/call":
+            tool_name = params.get("name")
+            arguments = params.get("arguments") or {}
+            if not isinstance(tool_name, str) or not isinstance(arguments, dict):
+                return self._error(req_id, -32602, "Invalid params for tools/call")
+            return self._result(req_id, self._dispatch_tool(tool_name, arguments))
+
+        if req_id is None:
+            return None
+        return self._error(req_id, -32601, f"Method not found: {method}")
+
+    def _dispatch_tool(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
+        if name == "check_bridge_status":
+            summary = self.store.status_summary()
+            return self._text_result({"listening": True, "host": "127.0.0.1", "port": self.bridge_port, **summary})
+
+        if name == "list_shared_tabs":
+            return self._text_result({"tabs": self.store.list_tabs()})
+
+        if name == "get_tab_dom":
+            tab_id = str(args.get("tab_id") or "")
+            tab = self.store.get_tab(tab_id)
+            if tab is None:
+                return self._text_result({"error": f"Tab '{tab_id}' is not currently shared."}, is_error=True)
+            max_chars = int(args.get("max_chars") or 12000)
+            payload = json.dumps({"url": tab["url"], "title": tab["title"], "dom": tab["dom"]}, ensure_ascii=False)
+            truncated = len(payload) > max_chars
+            if truncated:
+                payload = payload[:max_chars] + "... [TRUNCATED]"
+            return {"content": [{"type": "text", "text": payload}], "isError": False}
+
+        if name == "get_tab_console_errors":
+            tab_id = str(args.get("tab_id") or "")
+            tab = self.store.get_tab(tab_id)
+            if tab is None:
+                return self._text_result({"error": f"Tab '{tab_id}' is not currently shared."}, is_error=True)
+            return self._text_result(
+                {
+                    "tab_id": tab_id,
+                    "url": tab["url"],
+                    "console_logs": tab["console_logs"],
+                    "network_errors": tab["network_errors"],
+                }
+            )
+
+        if name == "get_tab_screenshot":
+            tab_id = str(args.get("tab_id") or "")
+            tab = self.store.get_tab(tab_id)
+            if tab is None:
+                return self._text_result({"error": f"Tab '{tab_id}' is not currently shared."}, is_error=True)
+            if not tab["screenshot_b64"]:
+                return self._text_result({"error": f"No screenshot attached to tab '{tab_id}'."}, is_error=True)
+            return {
+                "content": [
+                    {
+                        "type": "text",
+                        "text": json.dumps({"tab_id": tab_id, "url": tab["url"], "title": tab["title"]}, ensure_ascii=False),
+                    },
+                    {
+                        "type": "image",
+                        "data": tab["screenshot_b64"],
+                        "mimeType": tab["screenshot_mime"],
+                    },
+                ],
+                "isError": False,
+            }
+
+        if name == "request_tab_action":
+            record, err = self.store.propose_action(
+                tab_id=str(args.get("tab_id") or ""),
+                action=str(args.get("action") or ""),
+                selector=str(args.get("selector") or ""),
+                reason=str(args.get("reason") or ""),
+                value=str(args.get("value") or ""),
+            )
+            if err is not None:
+                return self._text_result({"error": err}, is_error=True)
+            return self._text_result({"queued": True, "action": record})
+
+        if name == "get_action_status":
+            action_id = str(args.get("action_id") or "")
+            record = self.store.get_action(action_id)
+            if record is None:
+                return self._text_result({"error": f"Unknown action_id '{action_id}'."}, is_error=True)
+            return self._text_result({"action": record})
+
+        if name == "get_redaction_audit":
+            return self._text_result({"redaction_audit": self.store.get_redaction_audit()})
+
+        return self._text_result({"error": f"Unknown tool: {name}"}, is_error=True)
+
+    @staticmethod
+    def _text_result(payload: dict[str, Any], is_error: bool = False) -> dict[str, Any]:
+        return {
+            "content": [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}],
+            "isError": is_error,
+        }
+
+    @staticmethod
+    def _result(req_id: Any, result: dict[str, Any]) -> dict[str, Any]:
+        return {"jsonrpc": "2.0", "id": req_id, "result": result}
+
+    @staticmethod
+    def _error(req_id: Any, code: int, message: str) -> dict[str, Any]:
+        return {"jsonrpc": "2.0", "id": req_id, "error": {"code": code, "message": message}}
+
+
+def serve_stdio(stdin: TextIO, stdout: TextIO, router: TabLensMcpRouter) -> None:
+    while True:
+        raw_line = stdin.readline()
+        if not raw_line:
+            break
+        line = raw_line.strip()
+        if not line:
+            continue
+        try:
+            msg = json.loads(line)
+        except json.JSONDecodeError:
+            err = TabLensMcpRouter._error(None, -32700, "Parse error")
+            stdout.write(json.dumps(err, ensure_ascii=False) + "\n")
+            stdout.flush()
+            continue
+
+        if not isinstance(msg, dict):
+            err = TabLensMcpRouter._error(None, -32600, "Invalid Request: expected JSON object")
+            stdout.write(json.dumps(err, ensure_ascii=False) + "\n")
+            stdout.flush()
+            continue
+
+        reply = router.handle_message(msg)
+        if reply is not None:
+            stdout.write(json.dumps(reply, ensure_ascii=False) + "\n")
+            stdout.flush()

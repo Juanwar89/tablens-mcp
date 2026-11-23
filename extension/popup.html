@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>TabLens MCP Bridge</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-shell">
+    <header class="popup-header">
+      <div class="brand">
+        <span class="dot" aria-hidden="true"></span>
+        <div>
+          <h1>TabLens MCP</h1>
+          <span class="subtitle" data-i18n="subtitle">Opt-in • Redacción Local de Secretos</span>
+        </div>
+      </div>
+      <button id="btnLang" class="btn-mini" type="button">EN</button>
+    </header>
+
+    <section class="card">
+      <div class="row-between">
+        <span class="label-title" data-i18n="bridgeConfigTitle">Puente MCP Local (127.0.0.1)</span>
+        <span id="bridgeBadge" class="status-pill" data-i18n="statusChecking">Comprobando...</span>
+      </div>
+
+      <div class="grid-two">
+        <label class="field">
+          <span data-i18n="portLabel">Puerto</span>
+          <input id="inpPort" type="number" min="1024" max="65535" value="38471">
+        </label>
+        <label class="field">
+          <span data-i18n="tokenLabel">Token de enlace</span>
+          <input id="inpToken" type="password" autocomplete="off" placeholder="TABLENS_TOKEN">
+        </label>
+      </div>
+
+      <div class="row-actions">
+        <button id="btnSaveConfig" class="btn btn-secondary" type="button" data-i18n="saveConnectBtn">Guardar y Probar</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row-between">
+        <span class="label-title" data-i18n="shareSectionTitle">Pestaña Activa (Solo con tu clic)</span>
+        <span id="redactionBadge" class="muted-note"></span>
+      </div>
+      <div class="row-actions">
+        <button id="btnShareTab" class="btn btn-primary" type="button" data-i18n="shareNowBtn">Compartir Pestaña Ahora</button>
+        <button id="btnStopTab" class="btn btn-danger" type="button" data-i18n="stopShareBtn">Dejar de Compartir</button>
+      </div>
+      <p id="shareFeedback" class="muted-note" data-i18n="privacyHint">Nunca leemos cookies, contraseñas ni otras pestañas.</p>
+    </section>
+
+    <section class="card">
+      <div class="row-between">
+        <span class="label-title" data-i18n="actionsTitle">Acciones Propuestas por IA</span>
+        <button id="btnRefreshActions" class="btn-mini" type="button" data-i18n="refreshBtn">Actualizar</button>
+      </div>
+      <div id="actionsQueue" class="actions-queue"></div>
+    </section>
+
+    <footer class="popup-footer">
+      <a href="https://github.com/Juanwar89/tablens-mcp" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://ko-fi.com/juanwar89" target="_blank" rel="noopener noreferrer" data-i18n="supportLink">Apoyar</a>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

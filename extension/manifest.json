@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "TabLens MCP Bridge",
+  "version": "0.1.0",
+  "description": "Opt-in privacy bridge sharing selected Chrome tabs, screenshots, and human-approved DOM actions with local MCP AI agents.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "TabLens MCP Bridge",
+    "default_popup": "popup.html"
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  }
+}
