@@ -1,6 +1,8 @@
 (function () {
   'use strict';
 
+  const CROSS_SITE_ORIGINS = ['https://*/*', 'http://*/*'];
+
   const I18N = {
     es: {
       subtitle: 'Opt-in • Redacción Local de Secretos',
@@ -11,13 +13,17 @@
       portLabel: 'Puerto',
       tokenLabel: 'Token de enlace',
       saveConnectBtn: 'Guardar y Probar',
-      shareSectionTitle: 'Pestaña Activa (Solo con tu clic)',
-      shareNowBtn: 'Compartir Página Completa',
+      shareSectionTitle: 'Compartir con IA (Opt-in)',
+      shareNowBtn: 'Captura Completa',
       stopShareBtn: 'Dejar de Compartir',
-      liveOffBtn: 'Activar Modo En Vivo (Auto-Sync)',
-      liveOnBtn: 'Modo En Vivo ACTIVO (Detener)',
-      fullPageShotLabel: 'Capturar imagen cosida de toda la página (hasta 5 pantallas)',
-      privacyHint: 'Nunca leemos cookies, contraseñas ni otras pestañas.',
+      liveOffBtn: 'Seguir Pestaña (Entre Sitios)',
+      liveOnBtn: 'Siguiendo Pestaña LIVE (Detener)',
+      watchAllBtn: 'Mirar Varias Pestañas',
+      stopAllBtn: 'Detener Todas',
+      liveTabsHeader: 'Pestañas en Vivo (LIVE):',
+      noLiveTabs: 'Ninguna pestaña en Modo En Vivo todavía.',
+      fullPageShotLabel: 'Imagen cosida de toda la página (hasta 5 pantallas)',
+      privacyHint: 'Nunca leemos cookies, contraseñas ni pestañas no elegidas.',
       actionsTitle: 'Acciones Propuestas por IA',
       refreshBtn: 'Actualizar',
       noPendingActions: 'No hay acciones pendientes de aprobación.',
@@ -27,10 +33,12 @@
       shareSuccess: 'Página completa compartida. Secretos redactados: ',
       shareScreenshotOnly: 'Captura enviada (Chrome restringe leer el DOM en esta página).',
       shareRestrictedPage: 'Aviso enviado al MCP: Chrome bloquea extensiones en Web Store/páginas internas (usa Win+Shift+S en el chat).',
-      liveStarted: 'Modo En Vivo activo (insignia LIVE): se sincroniza solo al recargar o cambiar datos.',
+      liveStarted: 'LIVE activo entre sitios: puedes ir a YouTube, Google u otras webs y seguirá sincronizando.',
+      liveAllStarted: 'Modo Multi-Pestaña activo: vigilando tus pestañas abiertas en vivo.',
       liveStopped: 'Modo En Vivo detenido para esta pestaña.',
-      livePermissionDenied: 'Permiso del sitio rechazado; usa "Compartir Página Completa" manualmente.',
-      liveUnsupportedUrl: 'El Modo En Vivo solo funciona en páginas http:// o https://.',
+      liveAllStopped: 'Todas las pestañas en vivo detenidas y borradas del puente.',
+      livePermissionDenied: 'Permiso rechazado; usa "Captura Completa" manualmente.',
+      liveUnsupportedUrl: 'Abre primero una página http:// o https://.',
       stopSuccess: 'Pestaña eliminada de la memoria del puente.',
       tokenRequired: 'Ingresa primero el TABLENS_TOKEN.',
       actionExecuted: 'Acción aprobada y ejecutada: ',
@@ -47,13 +55,17 @@
       portLabel: 'Port',
       tokenLabel: 'Pairing token',
       saveConnectBtn: 'Save & Test',
-      shareSectionTitle: 'Active Tab (Opt-in Only)',
-      shareNowBtn: 'Share Full Page Now',
+      shareSectionTitle: 'Share with AI (Opt-in)',
+      shareNowBtn: 'Full-Page Capture',
       stopShareBtn: 'Stop Sharing',
-      liveOffBtn: 'Enable Live Auto-Sync',
-      liveOnBtn: 'Live Auto-Sync ON (Stop)',
+      liveOffBtn: 'Follow Tab Across Sites',
+      liveOnBtn: 'Following Tab LIVE (Stop)',
+      watchAllBtn: 'Watch Multiple Tabs',
+      stopAllBtn: 'Stop All',
+      liveTabsHeader: 'Live Watched Tabs (LIVE):',
+      noLiveTabs: 'No tabs in Live Auto-Sync yet.',
       fullPageShotLabel: 'Stitch full-page screenshot (up to 5 screens)',
-      privacyHint: 'Never reads cookies, passwords, or non-shared tabs.',
+      privacyHint: 'Never reads cookies, passwords, or non-selected tabs.',
       actionsTitle: 'AI-Proposed Actions',
       refreshBtn: 'Refresh',
       noPendingActions: 'No actions awaiting approval.',
@@ -63,10 +75,12 @@
       shareSuccess: 'Full page shared cleanly. Auto-redacted secrets: ',
       shareScreenshotOnly: 'Screenshot shared (Chrome restricts DOM scripting on this page).',
       shareRestrictedPage: 'Notice sent to MCP: Chrome blocks extensions on Web Store/internal pages (paste Win+Shift+S in chat).',
-      liveStarted: 'Live Auto-Sync ON (LIVE badge): syncs automatically on reload, navigation, or updates.',
+      liveStarted: 'Cross-site LIVE active: stays synced as you navigate to YouTube, Google, or other sites.',
+      liveAllStarted: 'Multi-Tab Live Watch ON across your open browser tabs.',
       liveStopped: 'Live Auto-Sync stopped for this tab.',
-      livePermissionDenied: 'Site permission declined; use manual "Share Full Page Now" instead.',
-      liveUnsupportedUrl: 'Live Auto-Sync only works on http:// or https:// pages.',
+      liveAllStopped: 'All live tabs stopped and purged from bridge.',
+      livePermissionDenied: 'Permission declined; use manual "Full-Page Capture" instead.',
+      liveUnsupportedUrl: 'Open an http:// or https:// page first.',
       stopSuccess: 'Tab purged from bridge memory.',
       tokenRequired: 'Please enter your TABLENS_TOKEN first.',
       actionExecuted: 'Action approved and executed: ',
@@ -80,7 +94,8 @@
     lang: 'es',
     port: 38471,
     token: '',
-    isLive: false
+    isLive: false,
+    liveTabs: []
   };
 
   const els = {
@@ -92,7 +107,11 @@
     btnShareTab: document.getElementById('btnShareTab'),
     btnStopTab: document.getElementById('btnStopTab'),
     btnToggleLive: document.getElementById('btnToggleLive'),
+    btnWatchAllTabs: document.getElementById('btnWatchAllTabs'),
+    btnStopAllLive: document.getElementById('btnStopAllLive'),
     chkFullPageShot: document.getElementById('chkFullPageShot'),
+    liveCountBadge: document.getElementById('liveCountBadge'),
+    liveTabsList: document.getElementById('liveTabsList'),
     redactionBadge: document.getElementById('redactionBadge'),
     shareFeedback: document.getElementById('shareFeedback'),
     btnRefreshActions: document.getElementById('btnRefreshActions'),
@@ -104,10 +123,44 @@
     return dict[key] || I18N.es[key] || key;
   }
 
-  function updateLiveButton() {
-    if (!els.btnToggleLive) return;
-    els.btnToggleLive.classList.toggle('is-active', state.isLive);
-    els.btnToggleLive.textContent = state.isLive ? tr('liveOnBtn') : tr('liveOffBtn');
+  function updateLiveUI() {
+    if (els.btnToggleLive) {
+      els.btnToggleLive.classList.toggle('is-active', state.isLive);
+      els.btnToggleLive.textContent = state.isLive ? tr('liveOnBtn') : tr('liveOffBtn');
+    }
+    if (els.liveCountBadge) {
+      els.liveCountBadge.textContent = String(state.liveTabs.length);
+    }
+    if (!els.liveTabsList) return;
+    if (state.liveTabs.length === 0) {
+      const empty = document.createElement('span');
+      empty.className = 'muted-note';
+      empty.textContent = tr('noLiveTabs');
+      els.liveTabsList.replaceChildren(empty);
+      return;
+    }
+    const rows = [];
+    for (let i = 0; i < state.liveTabs.length; i++) {
+      const item = state.liveTabs[i];
+      const row = document.createElement('div');
+      row.className = 'live-tab-row';
+      const title = document.createElement('span');
+      title.className = 'live-tab-title';
+      title.textContent = item.title || ('Tab #' + item.id);
+      const btnX = document.createElement('button');
+      btnX.type = 'button';
+      btnX.className = 'btn-x';
+      btnX.textContent = '×';
+      btnX.addEventListener('click', function () {
+        chrome.runtime.sendMessage({ type: 'TL_STOP_LIVE', tabId: item.id, purgeBridge: true })
+          .then(function () { return testConnectionAndRefresh(); })
+          .catch(function () {});
+      });
+      row.appendChild(title);
+      row.appendChild(btnX);
+      rows.push(row);
+    }
+    els.liveTabsList.replaceChildren.apply(els.liveTabsList, rows);
   }
 
   function applyI18n() {
@@ -120,7 +173,7 @@
         nodes[i].textContent = tr(k);
       }
     }
-    updateLiveButton();
+    updateLiveUI();
   }
 
   function baseUrl() {
@@ -172,10 +225,12 @@
       const tab = await getActiveTab();
       const res = await chrome.runtime.sendMessage({ type: 'TL_GET_LIVE_STATE', tabId: tab.id });
       state.isLive = Boolean(res && res.isLive);
+      state.liveTabs = Array.isArray(res && res.liveTabs) ? res.liveTabs : [];
     } catch (_err) {
       state.isLive = false;
+      state.liveTabs = [];
     }
-    updateLiveButton();
+    updateLiveUI();
   }
 
   async function testConnectionAndRefresh() {
@@ -398,6 +453,17 @@
     await testConnectionAndRefresh();
   }
 
+  async function ensureCrossSitePermission(pendingAction) {
+    const hasPerm = await chrome.permissions.contains({ origins: CROSS_SITE_ORIGINS });
+    if (hasPerm) {
+      return true;
+    }
+    await chrome.storage.local.set({ tablensPendingAction: pendingAction });
+    const granted = await chrome.permissions.request({ origins: CROSS_SITE_ORIGINS });
+    await chrome.storage.local.remove('tablensPendingAction').catch(function () {});
+    return Boolean(granted);
+  }
+
   async function toggleLiveMode() {
     if (!state.token) {
       els.shareFeedback.textContent = tr('tokenRequired');
@@ -406,9 +472,8 @@
     const tab = await getActiveTab();
     if (state.isLive) {
       await chrome.runtime.sendMessage({ type: 'TL_STOP_LIVE', tabId: tab.id, purgeBridge: false });
-      state.isLive = false;
-      updateLiveButton();
       els.shareFeedback.textContent = tr('liveStopped');
+      await testConnectionAndRefresh();
       return;
     }
 
@@ -417,28 +482,50 @@
       els.shareFeedback.textContent = tr('liveUnsupportedUrl');
       return;
     }
-    const originPattern = new URL(rawUrl).origin + '/*';
-    const alreadyGranted = await chrome.permissions.contains({ origins: [originPattern] });
-    if (!alreadyGranted) {
-      await chrome.storage.local.set({ tablensPendingLiveTab: tab.id });
-      const granted = await chrome.permissions.request({ origins: [originPattern] });
-      if (!granted) {
-        await chrome.storage.local.remove('tablensPendingLiveTab').catch(function () {});
-        els.shareFeedback.textContent = tr('livePermissionDenied');
-        return;
-      }
-      await chrome.storage.local.remove('tablensPendingLiveTab').catch(function () {});
+
+    const granted = await ensureCrossSitePermission({ mode: 'single', tabId: tab.id });
+    if (!granted) {
+      els.shareFeedback.textContent = tr('livePermissionDenied');
+      return;
     }
 
     const res = await chrome.runtime.sendMessage({ type: 'TL_START_LIVE', tabId: tab.id });
     if (res && res.ok) {
-      state.isLive = true;
-      updateLiveButton();
       els.shareFeedback.textContent = tr('liveStarted');
       await testConnectionAndRefresh();
     } else {
       els.shareFeedback.textContent = (res && res.error) ? res.error : 'Live sync error';
     }
+  }
+
+  async function watchAllOpenTabs() {
+    if (!state.token) {
+      els.shareFeedback.textContent = tr('tokenRequired');
+      return;
+    }
+    const tab = await getActiveTab();
+    const granted = await ensureCrossSitePermission({ mode: 'all', windowId: tab.windowId });
+    if (!granted) {
+      els.shareFeedback.textContent = tr('livePermissionDenied');
+      return;
+    }
+    const res = await chrome.runtime.sendMessage({ type: 'TL_START_ALL_TABS', windowId: tab.windowId });
+    if (res && res.ok) {
+      els.shareFeedback.textContent = tr('liveAllStarted');
+      await testConnectionAndRefresh();
+    } else {
+      els.shareFeedback.textContent = (res && res.error) ? res.error : 'Multi-tab error';
+    }
+  }
+
+  async function stopAllLiveTabs() {
+    if (!state.token) {
+      els.shareFeedback.textContent = tr('tokenRequired');
+      return;
+    }
+    await chrome.runtime.sendMessage({ type: 'TL_STOP_ALL_LIVE', purgeBridge: true });
+    els.shareFeedback.textContent = tr('liveAllStopped');
+    await testConnectionAndRefresh();
   }
 
   async function stopSharingActiveTab() {
@@ -449,8 +536,6 @@
     const tab = await getActiveTab();
     await chrome.runtime.sendMessage({ type: 'TL_STOP_LIVE', tabId: tab.id, purgeBridge: true }).catch(function () {});
     await apiFetch('/api/tabs/' + encodeURIComponent(String(tab.id)), { method: 'DELETE' }).catch(function () {});
-    state.isLive = false;
-    updateLiveButton();
     els.shareFeedback.textContent = tr('stopSuccess');
     await testConnectionAndRefresh();
   }
@@ -628,6 +713,18 @@
   els.btnToggleLive.addEventListener('click', function () {
     toggleLiveMode().catch(function (err) {
       els.shareFeedback.textContent = err && err.message ? err.message : 'Live mode error';
+    });
+  });
+
+  els.btnWatchAllTabs.addEventListener('click', function () {
+    watchAllOpenTabs().catch(function (err) {
+      els.shareFeedback.textContent = err && err.message ? err.message : 'Multi-tab error';
+    });
+  });
+
+  els.btnStopAllLive.addEventListener('click', function () {
+    stopAllLiveTabs().catch(function (err) {
+      els.shareFeedback.textContent = err && err.message ? err.message : 'Stop all error';
     });
   });
 

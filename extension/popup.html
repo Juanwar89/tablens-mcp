@@ -42,21 +42,32 @@
 
     <section class="card">
       <div class="row-between">
-        <span class="label-title" data-i18n="shareSectionTitle">Pestaña Activa (Solo con tu clic)</span>
+        <span class="label-title" data-i18n="shareSectionTitle">Compartir con IA (Opt-in)</span>
         <span id="redactionBadge" class="muted-note"></span>
       </div>
       <div class="row-actions">
-        <button id="btnShareTab" class="btn btn-primary" type="button" data-i18n="shareNowBtn">Compartir Página Completa</button>
+        <button id="btnShareTab" class="btn btn-primary" type="button" data-i18n="shareNowBtn">Captura Completa</button>
         <button id="btnStopTab" class="btn btn-danger" type="button" data-i18n="stopShareBtn">Dejar de Compartir</button>
       </div>
       <div class="row-actions">
-        <button id="btnToggleLive" class="btn btn-live" type="button" data-i18n="liveOffBtn">Activar Modo En Vivo (Auto-Sync)</button>
+        <button id="btnToggleLive" class="btn btn-live" type="button" data-i18n="liveOffBtn">Seguir Pestaña (Entre Sitios)</button>
+      </div>
+      <div class="row-actions">
+        <button id="btnWatchAllTabs" class="btn btn-secondary" type="button" data-i18n="watchAllBtn">Mirar Varias Pestañas</button>
+        <button id="btnStopAllLive" class="btn btn-danger" type="button" data-i18n="stopAllBtn">Detener Todas</button>
       </div>
       <label class="chk-row">
         <input id="chkFullPageShot" type="checkbox" checked>
-        <span data-i18n="fullPageShotLabel">Capturar imagen cosida de toda la página (hasta 5 pantallas)</span>
+        <span data-i18n="fullPageShotLabel">Imagen cosida de toda la página (hasta 5 pantallas)</span>
       </label>
-      <p id="shareFeedback" class="muted-note" data-i18n="privacyHint">Nunca leemos cookies, contraseñas ni otras pestañas.</p>
+      <div id="liveTabsWrap" class="live-tabs-wrap">
+        <div class="row-between">
+          <span class="muted-note" data-i18n="liveTabsHeader">Pestañas en Vivo (LIVE):</span>
+          <span id="liveCountBadge" class="muted-note">0</span>
+        </div>
+        <div id="liveTabsList" class="live-tabs-list"></div>
+      </div>
+      <p id="shareFeedback" class="muted-note" data-i18n="privacyHint">Nunca leemos cookies, contraseñas ni pestañas no elegidas.</p>
     </section>
 
     <section class="card">

@@ -73,6 +73,11 @@
       return { ok: false, error: 'Tab closed' };
     }
 
+    const rawUrl = String(tab.url || '');
+    if (rawUrl && !/^https?:\/\//i.test(rawUrl)) {
+      return { ok: true, skipped: true };
+    }
+
     const now = Date.now();
     const prevTs = lastSyncAt.get(tabId) || 0;
     if (!opts.force && now - prevTs < 1400) {
@@ -156,6 +161,28 @@
     return syncTabById(tabId, { force: true });
   }
 
+  async function enableAllWindowTabs(windowId) {
+    const queryOpts = windowId ? { windowId: windowId } : { currentWindow: true };
+    const tabs = await chrome.tabs.query(queryOpts);
+    const eligible = [];
+    for (let i = 0; i < tabs.length && eligible.length < 10; i++) {
+      const t = tabs[i];
+      if (t && t.id && /^https?:\/\//i.test(String(t.url || ''))) {
+        eligible.push(t.id);
+      }
+    }
+    if (eligible.length === 0) {
+      return { ok: false, error: 'No open http/https tabs found in this window.' };
+    }
+    const cfg = await getConfig();
+    const merged = await setLiveTabs(cfg.liveTabs.concat(eligible));
+    for (let j = 0; j < eligible.length; j++) {
+      await updateBadge(eligible[j], true);
+      syncTabById(eligible[j], { force: true }).catch(function () {});
+    }
+    return { ok: true, added: eligible.length, liveCount: merged.length };
+  }
+
   async function disableLiveTab(tabId, purgeBridge) {
     const cfg = await getConfig();
     const next = cfg.liveTabs.filter(function (id) { return id !== tabId; });
@@ -167,6 +194,48 @@
     return { ok: true, liveCount: next.length };
   }
 
+  async function disableAllLiveTabs(purgeBridge) {
+    const cfg = await getConfig();
+    const prev = cfg.liveTabs.slice();
+    await setLiveTabs([]);
+    for (let i = 0; i < prev.length; i++) {
+      await updateBadge(prev[i], false);
+      if (purgeBridge && cfg.token) {
+        await bridgeFetch(cfg, '/api/tabs/' + encodeURIComponent(String(prev[i])), { method: 'DELETE' }).catch(function () {});
+      }
+    }
+    return { ok: true, stopped: prev.length };
+  }
+
+  async function describeLiveTabs(activeTabId) {
+    const cfg = await getConfig();
+    const validIds = [];
+    const items = [];
+    for (let i = 0; i < cfg.liveTabs.length; i++) {
+      const tid = cfg.liveTabs[i];
+      try {
+        const t = await chrome.tabs.get(tid);
+        validIds.push(tid);
+        items.push({
+          id: tid,
+          title: String(t.title || t.url || ('Tab #' + tid)).slice(0, 64),
+          url: String(t.url || '')
+        });
+      } catch (_closed) {
+        // Prune closed tabs
+      }
+    }
+    if (validIds.length !== cfg.liveTabs.length) {
+      await setLiveTabs(validIds);
+    }
+    return {
+      ok: true,
+      isLive: validIds.indexOf(Number(activeTabId)) !== -1,
+      liveCount: validIds.length,
+      liveTabs: items
+    };
+  }
+
   chrome.tabs.onUpdated.addListener(function (tabId, changeInfo) {
     if (changeInfo.status !== 'complete' && !changeInfo.url) {
       return;
@@ -174,7 +243,7 @@
     getConfig().then(function (cfg) {
       if (cfg.liveTabs.indexOf(tabId) !== -1) {
         updateBadge(tabId, true);
-        scheduleDebouncedSync(tabId, 900);
+        scheduleDebouncedSync(tabId, 950);
       }
     }).catch(function () {});
   });
@@ -208,11 +277,16 @@
   });
 
   chrome.permissions.onAdded.addListener(function () {
-    chrome.storage.local.get(['tablensPendingLiveTab']).then(function (data) {
-      const pendingId = Number(data.tablensPendingLiveTab || 0);
-      if (pendingId > 0) {
-        chrome.storage.local.remove('tablensPendingLiveTab').catch(function () {});
-        enableLiveTab(pendingId).catch(function () {});
+    chrome.storage.local.get(['tablensPendingAction']).then(function (data) {
+      const act = data.tablensPendingAction;
+      if (!act || !act.mode) {
+        return;
+      }
+      chrome.storage.local.remove('tablensPendingAction').catch(function () {});
+      if (act.mode === 'single' && Number(act.tabId) > 0) {
+        enableLiveTab(Number(act.tabId)).catch(function () {});
+      } else if (act.mode === 'all') {
+        enableAllWindowTabs(Number(act.windowId) || 0).catch(function () {});
       }
     }).catch(function () {});
   });
@@ -227,23 +301,28 @@
         .catch(function (err) { sendResponse({ ok: false, error: err && err.message ? err.message : 'Live sync error' }); });
       return true;
     }
+    if (msg.type === 'TL_START_ALL_TABS') {
+      enableAllWindowTabs(Number(msg.windowId) || 0)
+        .then(function (res) { sendResponse(res); })
+        .catch(function (err) { sendResponse({ ok: false, error: err && err.message ? err.message : 'Multi-tab error' }); });
+      return true;
+    }
     if (msg.type === 'TL_STOP_LIVE') {
       disableLiveTab(Number(msg.tabId), Boolean(msg.purgeBridge))
         .then(function (res) { sendResponse(res); })
         .catch(function (err) { sendResponse({ ok: false, error: err && err.message ? err.message : 'Stop error' }); });
       return true;
     }
+    if (msg.type === 'TL_STOP_ALL_LIVE') {
+      disableAllLiveTabs(Boolean(msg.purgeBridge))
+        .then(function (res) { sendResponse(res); })
+        .catch(function (err) { sendResponse({ ok: false, error: err && err.message ? err.message : 'Stop all error' }); });
+      return true;
+    }
     if (msg.type === 'TL_GET_LIVE_STATE') {
-      getConfig()
-        .then(function (cfg) {
-          const tid = Number(msg.tabId);
-          sendResponse({
-            ok: true,
-            isLive: cfg.liveTabs.indexOf(tid) !== -1,
-            liveCount: cfg.liveTabs.length
-          });
-        })
-        .catch(function () { sendResponse({ ok: false, isLive: false, liveCount: 0 }); });
+      describeLiveTabs(Number(msg.tabId))
+        .then(function (res) { sendResponse(res); })
+        .catch(function () { sendResponse({ ok: false, isLive: false, liveCount: 0, liveTabs: [] }); });
       return true;
     }
     return false;
