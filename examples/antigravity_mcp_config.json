@@ -4,7 +4,7 @@
       "command": "python",
       "args": ["-m", "server"],
       "env": {
-        "PYTHONPATH": "c:/Users/juanc/Downloads/IA/tablens-mcp",
+        "PYTHONPATH": "/absolute/path/to/tablens-mcp",
         "TABLENS_HOST": "127.0.0.1",
         "TABLENS_PORT": "38471",
         "TABLENS_TOKEN": "replace-with-a-long-random-secret-token"

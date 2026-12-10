@@ -1,0 +1,19 @@
+name: Feature Request / Bug / Redaction Pattern
+description: Report a bug, suggest a new MCP tool, or request a secret redaction pattern
+title: "[TabLens]: "
+labels: ["feedback"]
+body:
+  - type: textarea
+    id: details
+    attributes:
+      label: Description
+      placeholder: "Describe the issue, MCP client (Antigravity, Claude Desktop, Cursor), or new secret pattern."
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Synthetic test example (NEVER paste real keys or real tokens!)
+      placeholder: "Optional fake example or reproduction steps."
+    validations:
+      required: false

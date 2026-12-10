@@ -1,0 +1,50 @@
+name: Cloud QA (Python MCP + C++20 + MV3 Security)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  cloud-qa:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    name: Python MCP E2E, C++20 Redactor & MV3 Security
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify clang++ is available
+        run: clang++ --version
+
+      - name: Run full TabLens MCP test suite (including C++20 build & benchmark)
+        run: python -m unittest discover -s tests -v
+
+  support-triage:
+    if: >-
+      github.event_name == 'issues' &&
+      github.event.action == 'opened' &&
+      github.event.issue.user.login != 'Juanwar89' &&
+      !endsWith(github.event.issue.user.login, '[bot]')
+    name: 24/7 First-Response Issue Triage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm receipt to external user
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          ISSUE_NUM: ${{ github.event.issue.number }}
+        run: |
+          gh issue comment "$ISSUE_NUM" --repo "$REPO" --body "Thanks for opening this! Confirming receipt — if you are reporting a secret pattern or site compatibility edge case, please make sure any example tokens are fake/synthetic. We will add a regression test and follow up here."
