@@ -46,9 +46,16 @@
         <span id="redactionBadge" class="muted-note"></span>
       </div>
       <div class="row-actions">
-        <button id="btnShareTab" class="btn btn-primary" type="button" data-i18n="shareNowBtn">Compartir Pestaña Ahora</button>
+        <button id="btnShareTab" class="btn btn-primary" type="button" data-i18n="shareNowBtn">Compartir Página Completa</button>
         <button id="btnStopTab" class="btn btn-danger" type="button" data-i18n="stopShareBtn">Dejar de Compartir</button>
       </div>
+      <div class="row-actions">
+        <button id="btnToggleLive" class="btn btn-live" type="button" data-i18n="liveOffBtn">Activar Modo En Vivo (Auto-Sync)</button>
+      </div>
+      <label class="chk-row">
+        <input id="chkFullPageShot" type="checkbox" checked>
+        <span data-i18n="fullPageShotLabel">Capturar imagen cosida de toda la página (hasta 5 pantallas)</span>
+      </label>
       <p id="shareFeedback" class="muted-note" data-i18n="privacyHint">Nunca leemos cookies, contraseñas ni otras pestañas.</p>
     </section>
 

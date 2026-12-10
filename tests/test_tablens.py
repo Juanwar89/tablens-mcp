@@ -494,7 +494,8 @@ class TestTabLensMcp(unittest.TestCase):
     def test_chrome_extension_mv3_security_and_i18n(self) -> None:
         manifest = json.loads((EXT_DIR / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["manifest_version"], 3)
-        self.assertEqual(set(manifest["permissions"]), {"activeTab", "scripting", "storage"})
+        self.assertEqual(set(manifest["permissions"]), {"activeTab", "scripting", "storage", "alarms"})
+        self.assertEqual(manifest.get("background", {}).get("service_worker"), "service_worker.js")
         for forbidden_perm in ("<all_urls>", "cookies", "history", "tabs", "webRequest"):
             self.assertNotIn(forbidden_perm, manifest["permissions"])
             self.assertNotIn(forbidden_perm, manifest.get("host_permissions", []))
@@ -511,7 +512,7 @@ class TestTabLensMcp(unittest.TestCase):
         self.assertEqual(re.findall(r"\bon[a-z]+\s*=", popup_html, re.IGNORECASE), [])
         self.assertEqual(re.findall(r"\sstyle\s*=", popup_html, re.IGNORECASE), [])
 
-        for js_name in ("popup.js", "content_snapshot.js"):
+        for js_name in ("popup.js", "content_snapshot.js", "service_worker.js"):
             js_src = (EXT_DIR / js_name).read_text(encoding="utf-8")
             for bad in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write(", "eval(", "new Function("):
                 self.assertNotIn(bad, js_src, f"Forbidden '{bad}' in {js_name}")

@@ -202,9 +202,125 @@
     return res.text;
   }
 
+  // Deep query helper that traverses both light DOM and open Shadow DOM roots
+  function queryAllDeep(root, selector, maxCount) {
+    const found = [];
+    const stack = [root];
+    const seen = new Set();
+    while (stack.length > 0 && found.length < maxCount) {
+      const cur = stack.pop();
+      if (!cur || seen.has(cur)) continue;
+      seen.add(cur);
+      try {
+        const matches = cur.querySelectorAll(selector);
+        for (let i = 0; i < matches.length && found.length < maxCount; i++) {
+          found.push(matches[i]);
+        }
+        const all = cur.querySelectorAll('*');
+        for (let j = 0; j < all.length; j++) {
+          if (all[j].shadowRoot) {
+            stack.push(all[j].shadowRoot);
+          }
+        }
+      } catch (_err) {
+        // Ignore cross-origin / inaccessible roots
+      }
+    }
+    return found;
+  }
+
+  // Extract full text across light DOM + open Shadow DOM (beyond current viewport)
+  function collectDeepFullText(root, maxChars) {
+    const chunks = [];
+    let totalLen = 0;
+
+    function pushText(raw) {
+      const cleaned = String(raw || '').replace(/\n{3,}/g, '\n\n').trim();
+      if (!cleaned) return;
+      chunks.push(cleaned);
+      totalLen += cleaned.length + 1;
+    }
+
+    if (root && root.body) {
+      pushText(root.body.innerText || root.body.textContent || '');
+    }
+
+    // Collect open shadow-root text that innerText skips in some Web Components
+    const shadowHosts = [];
+    try {
+      const allNodes = document.querySelectorAll('*');
+      for (let i = 0; i < allNodes.length && shadowHosts.length < 120; i++) {
+        if (allNodes[i].shadowRoot) {
+          shadowHosts.push(allNodes[i].shadowRoot);
+        }
+      }
+    } catch (_err) {
+      // Ignore
+    }
+    for (let s = 0; s < shadowHosts.length && totalLen < maxChars * 1.2; s++) {
+      const txt = (shadowHosts[s].textContent || '').replace(/\s{2,}/g, ' ').trim();
+      if (txt && chunks[0] && chunks[0].indexOf(txt.slice(0, 60)) === -1) {
+        pushText(txt);
+      }
+    }
+
+    // Also inspect same-origin iframes (e.g., embedded dashboards)
+    try {
+      const frames = document.querySelectorAll('iframe');
+      for (let f = 0; f < Math.min(6, frames.length) && totalLen < maxChars * 1.2; f++) {
+        try {
+          const fDoc = frames[f].contentDocument;
+          if (fDoc && fDoc.body) {
+            pushText(fDoc.body.innerText || '');
+          }
+        } catch (_crossOrigin) {
+          // Skip cross-origin iframe
+        }
+      }
+    } catch (_err) {
+      // Ignore
+    }
+
+    const joined = chunks.join('\n\n').replace(/\n{3,}/g, '\n\n').trim();
+    return {
+      fullLength: joined.length,
+      excerpt: joined.slice(0, maxChars),
+      truncated: joined.length > maxChars
+    };
+  }
+
+  // Extract structured tables (including off-screen tables below the fold)
+  function collectTables(maxTables, maxRowsPerTable) {
+    const tables = [];
+    const tableEls = queryAllDeep(document, 'table, [role="table"], [role="grid"]', maxTables);
+    for (let i = 0; i < tableEls.length; i++) {
+      const t = tableEls[i];
+      const rows = [];
+      const trNodes = t.querySelectorAll('tr, [role="row"]');
+      for (let r = 0; r < Math.min(maxRowsPerTable, trNodes.length); r++) {
+        const cellNodes = trNodes[r].querySelectorAll('th, td, [role="columnheader"], [role="rowheader"], [role="cell"], [role="gridcell"]');
+        const cells = [];
+        for (let c = 0; c < Math.min(20, cellNodes.length); c++) {
+          const val = scrub((cellNodes[c].textContent || '').replace(/\s+/g, ' ').trim().slice(0, 140));
+          cells.push(val);
+        }
+        if (cells.some(function (v) { return v.length > 0; })) {
+          rows.push(cells);
+        }
+      }
+      if (rows.length > 0) {
+        tables.push({
+          caption: scrub((t.getAttribute('aria-label') || '').slice(0, 120)),
+          rows: rows
+        });
+      }
+    }
+    return tables;
+  }
+
   const headings = [];
-  const hNodes = document.querySelectorAll('h1, h2, h3');
-  for (let i = 0; i < Math.min(30, hNodes.length); i++) {
+  const hNodes = queryAllDeep(document, 'h1, h2, h3, h4, [role="heading"]', 80);
+  for (let i = 0; i < hNodes.length; i++) {
     const txt = scrub((hNodes[i].textContent || '').replace(/\s+/g, ' ').trim());
     if (txt) {
       headings.push({ tag: hNodes[i].tagName.toLowerCase(), text: txt.slice(0, 180) });
@@ -212,8 +328,8 @@
   }
 
   const interactive = [];
-  const ctrlNodes = document.querySelectorAll('a, button, input, select, textarea');
-  for (let i = 0; i < ctrlNodes.length && interactive.length < 80; i++) {
+  const ctrlNodes = queryAllDeep(document, 'a, button, input, select, textarea', 260);
+  for (let i = 0; i < ctrlNodes.length && interactive.length < 140; i++) {
     const el = ctrlNodes[i];
     const rect = el.getBoundingClientRect();
     if (rect.width === 0 && rect.height === 0) {
@@ -237,8 +353,18 @@
     interactive.push(entry);
   }
 
-  const rawVisibleText = document.body ? (document.body.innerText || '') : '';
-  const cleanedText = scrub(rawVisibleText.replace(/\n{3,}/g, '\n\n').trim().slice(0, 8000));
+  const MAX_TEXT_CHARS = 60000;
+  const textInfo = collectDeepFullText(document, MAX_TEXT_CHARS);
+  const cleanedText = scrub(textInfo.excerpt);
+  const extractedTables = collectTables(20, 60);
+
+  const docEl = document.documentElement;
+  const scrollHeight = Math.max(
+    docEl ? docEl.scrollHeight : 0,
+    document.body ? document.body.scrollHeight : 0
+  );
+  const viewportHeight = window.innerHeight || (docEl ? docEl.clientHeight : 0);
+
   const cleanLogs = (globalThis.__tablensLogs || []).map(function (entry) {
     return {
       level: entry.level,
@@ -251,7 +377,17 @@
     url: sanitizePageUrl(location.href),
     title: scrub(document.title || ''),
     dom: {
+      page_metrics: {
+        scroll_height: scrollHeight,
+        viewport_height: viewportHeight,
+        scroll_y: Math.round(window.scrollY || 0),
+        full_text_chars: textInfo.fullLength,
+        captured_text_chars: cleanedText.length,
+        truncated: textInfo.truncated,
+        tables_count: extractedTables.length
+      },
       headings: headings,
+      tables: extractedTables,
       interactive: interactive,
       text_excerpt: cleanedText
     },

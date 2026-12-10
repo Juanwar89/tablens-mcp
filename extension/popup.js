@@ -12,15 +12,25 @@
       tokenLabel: 'Token de enlace',
       saveConnectBtn: 'Guardar y Probar',
       shareSectionTitle: 'Pestaña Activa (Solo con tu clic)',
-      shareNowBtn: 'Compartir Pestaña Ahora',
+      shareNowBtn: 'Compartir Página Completa',
       stopShareBtn: 'Dejar de Compartir',
+      liveOffBtn: 'Activar Modo En Vivo (Auto-Sync)',
+      liveOnBtn: 'Modo En Vivo ACTIVO (Detener)',
+      fullPageShotLabel: 'Capturar imagen cosida de toda la página (hasta 5 pantallas)',
       privacyHint: 'Nunca leemos cookies, contraseñas ni otras pestañas.',
       actionsTitle: 'Acciones Propuestas por IA',
       refreshBtn: 'Actualizar',
       noPendingActions: 'No hay acciones pendientes de aprobación.',
       approveBtn: 'Aprobar y Ejecutar',
       rejectBtn: 'Rechazar',
-      shareSuccess: 'Pestaña compartida. Secretos redactados automáticamente: ',
+      capturingFullPage: 'Escaneando página completa y cosiendo capturas...',
+      shareSuccess: 'Página completa compartida. Secretos redactados: ',
+      shareScreenshotOnly: 'Captura enviada (Chrome restringe leer el DOM en esta página).',
+      shareRestrictedPage: 'Aviso enviado al MCP: Chrome bloquea extensiones en Web Store/páginas internas (usa Win+Shift+S en el chat).',
+      liveStarted: 'Modo En Vivo activo (insignia LIVE): se sincroniza solo al recargar o cambiar datos.',
+      liveStopped: 'Modo En Vivo detenido para esta pestaña.',
+      livePermissionDenied: 'Permiso del sitio rechazado; usa "Compartir Página Completa" manualmente.',
+      liveUnsupportedUrl: 'El Modo En Vivo solo funciona en páginas http:// o https://.',
       stopSuccess: 'Pestaña eliminada de la memoria del puente.',
       tokenRequired: 'Ingresa primero el TABLENS_TOKEN.',
       actionExecuted: 'Acción aprobada y ejecutada: ',
@@ -38,15 +48,25 @@
       tokenLabel: 'Pairing token',
       saveConnectBtn: 'Save & Test',
       shareSectionTitle: 'Active Tab (Opt-in Only)',
-      shareNowBtn: 'Share Tab Now',
+      shareNowBtn: 'Share Full Page Now',
       stopShareBtn: 'Stop Sharing',
+      liveOffBtn: 'Enable Live Auto-Sync',
+      liveOnBtn: 'Live Auto-Sync ON (Stop)',
+      fullPageShotLabel: 'Stitch full-page screenshot (up to 5 screens)',
       privacyHint: 'Never reads cookies, passwords, or non-shared tabs.',
       actionsTitle: 'AI-Proposed Actions',
       refreshBtn: 'Refresh',
       noPendingActions: 'No actions awaiting approval.',
       approveBtn: 'Approve & Run',
       rejectBtn: 'Reject',
-      shareSuccess: 'Tab shared cleanly. Auto-redacted secrets: ',
+      capturingFullPage: 'Scanning full page and stitching screenshots...',
+      shareSuccess: 'Full page shared cleanly. Auto-redacted secrets: ',
+      shareScreenshotOnly: 'Screenshot shared (Chrome restricts DOM scripting on this page).',
+      shareRestrictedPage: 'Notice sent to MCP: Chrome blocks extensions on Web Store/internal pages (paste Win+Shift+S in chat).',
+      liveStarted: 'Live Auto-Sync ON (LIVE badge): syncs automatically on reload, navigation, or updates.',
+      liveStopped: 'Live Auto-Sync stopped for this tab.',
+      livePermissionDenied: 'Site permission declined; use manual "Share Full Page Now" instead.',
+      liveUnsupportedUrl: 'Live Auto-Sync only works on http:// or https:// pages.',
       stopSuccess: 'Tab purged from bridge memory.',
       tokenRequired: 'Please enter your TABLENS_TOKEN first.',
       actionExecuted: 'Action approved and executed: ',
@@ -59,7 +79,8 @@
   const state = {
     lang: 'es',
     port: 38471,
-    token: ''
+    token: '',
+    isLive: false
   };
 
   const els = {
@@ -70,6 +91,8 @@
     btnSaveConfig: document.getElementById('btnSaveConfig'),
     btnShareTab: document.getElementById('btnShareTab'),
     btnStopTab: document.getElementById('btnStopTab'),
+    btnToggleLive: document.getElementById('btnToggleLive'),
+    chkFullPageShot: document.getElementById('chkFullPageShot'),
     redactionBadge: document.getElementById('redactionBadge'),
     shareFeedback: document.getElementById('shareFeedback'),
     btnRefreshActions: document.getElementById('btnRefreshActions'),
@@ -79,6 +102,12 @@
   function tr(key) {
     const dict = I18N[state.lang] || I18N.es;
     return dict[key] || I18N.es[key] || key;
+  }
+
+  function updateLiveButton() {
+    if (!els.btnToggleLive) return;
+    els.btnToggleLive.classList.toggle('is-active', state.isLive);
+    els.btnToggleLive.textContent = state.isLive ? tr('liveOnBtn') : tr('liveOffBtn');
   }
 
   function applyI18n() {
@@ -91,10 +120,17 @@
         nodes[i].textContent = tr(k);
       }
     }
+    updateLiveButton();
   }
 
   function baseUrl() {
     return 'http://127.0.0.1:' + String(state.port);
+  }
+
+  function wait(ms) {
+    return new Promise(function (resolve) {
+      setTimeout(resolve, ms);
+    });
   }
 
   async function apiFetch(path, options) {
@@ -131,7 +167,19 @@
       : tr('statusOffline');
   }
 
+  async function refreshLiveState() {
+    try {
+      const tab = await getActiveTab();
+      const res = await chrome.runtime.sendMessage({ type: 'TL_GET_LIVE_STATE', tabId: tab.id });
+      state.isLive = Boolean(res && res.isLive);
+    } catch (_err) {
+      state.isLive = false;
+    }
+    updateLiveButton();
+  }
+
   async function testConnectionAndRefresh() {
+    await refreshLiveState();
     if (!state.token) {
       setStatusBadge(false);
       renderActions([]);
@@ -146,23 +194,183 @@
     }
   }
 
+  function loadImageFromDataUrl(dataUrl) {
+    return new Promise(function (resolve, reject) {
+      const img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error('Image load failed')); };
+      img.src = dataUrl;
+    });
+  }
+
+  function measurePageScrollInTab() {
+    const docEl = document.documentElement;
+    const body = document.body;
+    const scrollHeight = Math.max(docEl ? docEl.scrollHeight : 0, body ? body.scrollHeight : 0);
+    const viewportHeight = window.innerHeight || (docEl ? docEl.clientHeight : 0) || 800;
+    const origY = window.scrollY || 0;
+    return {
+      scrollHeight: scrollHeight,
+      viewportHeight: viewportHeight,
+      origY: origY,
+      dpr: window.devicePixelRatio || 1
+    };
+  }
+
+  function scrollWindowToY(y) {
+    window.scrollTo(0, y);
+    return window.scrollY || 0;
+  }
+
+  async function captureFullPageOrViewport(tab, wantFullPage) {
+    if (!wantFullPage) {
+      const single = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
+      return {
+        b64: single && single.indexOf(',') !== -1 ? single.split(',', 2)[1] : '',
+        mime: 'image/png'
+      };
+    }
+
+    let metrics = null;
+    try {
+      const mRes = await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        func: measurePageScrollInTab
+      });
+      metrics = mRes && mRes[0] ? mRes[0].result : null;
+    } catch (_err) {
+      metrics = null;
+    }
+
+    if (!metrics || metrics.scrollHeight <= metrics.viewportHeight + 90) {
+      const single = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
+      return {
+        b64: single && single.indexOf(',') !== -1 ? single.split(',', 2)[1] : '',
+        mime: 'image/png'
+      };
+    }
+
+    const maxSlices = 5;
+    const step = Math.max(200, metrics.viewportHeight - 40);
+    const maxTargetY = Math.max(0, metrics.scrollHeight - metrics.viewportHeight);
+    const positions = [];
+    for (let y = 0; positions.length < maxSlices; y += step) {
+      const clamped = Math.min(y, maxTargetY);
+      if (positions.length > 0 && clamped <= positions[positions.length - 1] + 20) {
+        break;
+      }
+      positions.push(clamped);
+      if (clamped >= maxTargetY) {
+        break;
+      }
+    }
+
+    const slices = [];
+    try {
+      for (let i = 0; i < positions.length; i++) {
+        const scRes = await chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          func: scrollWindowToY,
+          args: [positions[i]]
+        });
+        const actualY = scRes && scRes[0] ? Number(scRes[0].result || 0) : positions[i];
+        await wait(i === 0 ? 180 : 560);
+        const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
+        slices.push({ y: actualY, dataUrl: dataUrl });
+      }
+    } finally {
+      await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        func: scrollWindowToY,
+        args: [metrics.origY]
+      }).catch(function () {});
+    }
+
+    if (slices.length <= 1) {
+      const one = slices[0] ? slices[0].dataUrl : '';
+      return {
+        b64: one && one.indexOf(',') !== -1 ? one.split(',', 2)[1] : '',
+        mime: 'image/png'
+      };
+    }
+
+    const imgs = [];
+    for (let j = 0; j < slices.length; j++) {
+      imgs.push(await loadImageFromDataUrl(slices[j].dataUrl));
+    }
+    const baseW = imgs[0].width;
+    const baseH = imgs[0].height;
+    const scaleY = baseH / Math.max(1, metrics.viewportHeight);
+    const lastSliceBottom = Math.round((slices[slices.length - 1].y + metrics.viewportHeight) * scaleY);
+    const totalH = Math.min(lastSliceBottom, 5200);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = baseW;
+    canvas.height = totalH;
+    const ctx = canvas.getContext('2d');
+    for (let k = 0; k < imgs.length; k++) {
+      const drawY = Math.round(slices[k].y * scaleY);
+      if (drawY < totalH) {
+        ctx.drawImage(imgs[k], 0, drawY);
+      }
+    }
+
+    const stitchedUrl = canvas.toDataURL('image/jpeg', 0.85);
+    return {
+      b64: stitchedUrl.indexOf(',') !== -1 ? stitchedUrl.split(',', 2)[1] : '',
+      mime: 'image/jpeg'
+    };
+  }
+
   async function shareActiveTab() {
     if (!state.token) {
       els.shareFeedback.textContent = tr('tokenRequired');
       return;
     }
     const tab = await getActiveTab();
-    const execRes = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      files: ['content_snapshot.js']
-    });
-    const snapshot = execRes && execRes[0] ? execRes[0].result : null;
-    if (!snapshot) {
-      throw new Error('Could not collect DOM snapshot on this page.');
+    const wantFullPage = Boolean(els.chkFullPageShot && els.chkFullPageShot.checked);
+    if (wantFullPage) {
+      els.shareFeedback.textContent = tr('capturingFullPage');
     }
 
-    const dataUrl = await chrome.tabs.captureVisibleTab(null, { format: 'png' });
-    const b64 = dataUrl && dataUrl.indexOf(',') !== -1 ? dataUrl.split(',', 2)[1] : '';
+    let snapshot = null;
+    let domRestrictedReason = '';
+    try {
+      const execRes = await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        files: ['content_snapshot.js']
+      });
+      snapshot = execRes && execRes[0] ? execRes[0].result : null;
+    } catch (execErr) {
+      domRestrictedReason = execErr && execErr.message ? String(execErr.message) : 'DOM scripting restricted by browser.';
+    }
+
+    if (!snapshot) {
+      snapshot = {
+        url: tab.url || 'restricted://chrome-protected-tab',
+        title: tab.title || 'Chrome Protected Tab',
+        dom: {
+          restricted: true,
+          note: domRestrictedReason || 'DOM snapshot unavailable on this browser-protected page.'
+        },
+        console_logs: [],
+        client_redacted_count: 0
+      };
+    }
+
+    let b64 = '';
+    let mime = 'image/png';
+    let shotRestrictedReason = '';
+    try {
+      const shot = await captureFullPageOrViewport(tab, wantFullPage && !domRestrictedReason);
+      b64 = shot.b64;
+      mime = shot.mime;
+    } catch (shotErr) {
+      shotRestrictedReason = shotErr && shotErr.message ? String(shotErr.message) : 'Screenshot restricted by browser.';
+      if (snapshot.dom && typeof snapshot.dom === 'object') {
+        snapshot.dom.screenshot_restricted = shotRestrictedReason;
+      }
+    }
 
     const resp = await apiFetch('/api/snapshot', {
       method: 'POST',
@@ -174,14 +382,57 @@
         console_logs: snapshot.console_logs || [],
         network_errors: [],
         screenshot_b64: b64,
-        screenshot_mime: 'image/png'
+        screenshot_mime: mime
       }
     });
 
     const totalRedacted = Number(snapshot.client_redacted_count || 0) + Number(resp.redacted_total || 0);
     els.redactionBadge.textContent = String(totalRedacted) + ' redacted';
-    els.shareFeedback.textContent = tr('shareSuccess') + String(totalRedacted);
+    if (domRestrictedReason && !b64) {
+      els.shareFeedback.textContent = tr('shareRestrictedPage');
+    } else if (domRestrictedReason && b64) {
+      els.shareFeedback.textContent = tr('shareScreenshotOnly');
+    } else {
+      els.shareFeedback.textContent = tr('shareSuccess') + String(totalRedacted);
+    }
     await testConnectionAndRefresh();
+  }
+
+  async function toggleLiveMode() {
+    if (!state.token) {
+      els.shareFeedback.textContent = tr('tokenRequired');
+      return;
+    }
+    const tab = await getActiveTab();
+    if (state.isLive) {
+      await chrome.runtime.sendMessage({ type: 'TL_STOP_LIVE', tabId: tab.id, purgeBridge: false });
+      state.isLive = false;
+      updateLiveButton();
+      els.shareFeedback.textContent = tr('liveStopped');
+      return;
+    }
+
+    const rawUrl = String(tab.url || '');
+    if (!/^https?:\/\//i.test(rawUrl)) {
+      els.shareFeedback.textContent = tr('liveUnsupportedUrl');
+      return;
+    }
+    const originPattern = new URL(rawUrl).origin + '/*';
+    const granted = await chrome.permissions.request({ origins: [originPattern] });
+    if (!granted) {
+      els.shareFeedback.textContent = tr('livePermissionDenied');
+      return;
+    }
+
+    const res = await chrome.runtime.sendMessage({ type: 'TL_START_LIVE', tabId: tab.id });
+    if (res && res.ok) {
+      state.isLive = true;
+      updateLiveButton();
+      els.shareFeedback.textContent = tr('liveStarted');
+      await testConnectionAndRefresh();
+    } else {
+      els.shareFeedback.textContent = (res && res.error) ? res.error : 'Live sync error';
+    }
   }
 
   async function stopSharingActiveTab() {
@@ -190,7 +441,10 @@
       return;
     }
     const tab = await getActiveTab();
-    await apiFetch('/api/tabs/' + encodeURIComponent(String(tab.id)), { method: 'DELETE' });
+    await chrome.runtime.sendMessage({ type: 'TL_STOP_LIVE', tabId: tab.id, purgeBridge: true }).catch(function () {});
+    await apiFetch('/api/tabs/' + encodeURIComponent(String(tab.id)), { method: 'DELETE' }).catch(function () {});
+    state.isLive = false;
+    updateLiveButton();
     els.shareFeedback.textContent = tr('stopSuccess');
     await testConnectionAndRefresh();
   }
@@ -362,6 +616,12 @@
   els.btnShareTab.addEventListener('click', function () {
     shareActiveTab().catch(function (err) {
       els.shareFeedback.textContent = err && err.message ? err.message : 'Share error';
+    });
+  });
+
+  els.btnToggleLive.addEventListener('click', function () {
+    toggleLiveMode().catch(function (err) {
+      els.shareFeedback.textContent = err && err.message ? err.message : 'Live mode error';
     });
   });
 

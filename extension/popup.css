@@ -167,6 +167,35 @@ input {
   border-color: rgba(16, 185, 129, 0.45);
 }
 
+.btn-live {
+  background: rgba(16, 185, 129, 0.14);
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.42);
+}
+
+.btn-live.is-active {
+  background: #059669;
+  color: #ffffff;
+  border-color: #10b981;
+}
+
+.chk-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.chk-row input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  padding: 0;
+  flex: 0 0 auto;
+}
+
 .btn-mini {
   padding: 4px 8px;
   border-radius: 6px;
