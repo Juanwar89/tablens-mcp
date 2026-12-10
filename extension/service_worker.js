@@ -207,6 +207,16 @@
     }).catch(function () {});
   });
 
+  chrome.permissions.onAdded.addListener(function () {
+    chrome.storage.local.get(['tablensPendingLiveTab']).then(function (data) {
+      const pendingId = Number(data.tablensPendingLiveTab || 0);
+      if (pendingId > 0) {
+        chrome.storage.local.remove('tablensPendingLiveTab').catch(function () {});
+        enableLiveTab(pendingId).catch(function () {});
+      }
+    }).catch(function () {});
+  });
+
   chrome.runtime.onMessage.addListener(function (msg, _sender, sendResponse) {
     if (!msg || !msg.type) {
       return false;

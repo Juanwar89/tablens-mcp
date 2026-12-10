@@ -418,10 +418,16 @@
       return;
     }
     const originPattern = new URL(rawUrl).origin + '/*';
-    const granted = await chrome.permissions.request({ origins: [originPattern] });
-    if (!granted) {
-      els.shareFeedback.textContent = tr('livePermissionDenied');
-      return;
+    const alreadyGranted = await chrome.permissions.contains({ origins: [originPattern] });
+    if (!alreadyGranted) {
+      await chrome.storage.local.set({ tablensPendingLiveTab: tab.id });
+      const granted = await chrome.permissions.request({ origins: [originPattern] });
+      if (!granted) {
+        await chrome.storage.local.remove('tablensPendingLiveTab').catch(function () {});
+        els.shareFeedback.textContent = tr('livePermissionDenied');
+        return;
+      }
+      await chrome.storage.local.remove('tablensPendingLiveTab').catch(function () {});
     }
 
     const res = await chrome.runtime.sendMessage({ type: 'TL_START_LIVE', tabId: tab.id });
