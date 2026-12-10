@@ -12,6 +12,13 @@ TOOLS_SPEC: list[dict[str, Any]] = [
     {
         "name": "check_bridge_status",
         "description": "Check whether the local TabLens Chrome bridge is running, how many tabs are shared, and how many actions await user approval.",
+        "annotations": {
+            "title": "Check Local Bridge Status",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {},
@@ -21,6 +28,13 @@ TOOLS_SPEC: list[dict[str, Any]] = [
     {
         "name": "list_shared_tabs",
         "description": "List Chrome tabs that the user explicitly opted in to share with TabLens.",
+        "annotations": {
+            "title": "List Opt-In Shared Tabs",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {},
@@ -29,7 +43,14 @@ TOOLS_SPEC: list[dict[str, Any]] = [
     },
     {
         "name": "get_tab_dom",
-        "description": "Return the redacted semantic DOM snapshot (headings, interactive elements, visible text) for a shared tab.",
+        "description": "Return the redacted full-page semantic DOM snapshot (headings, interactive controls, structured tables, open Shadow DOM, visible text) for a shared tab.",
+        "annotations": {
+            "title": "Read Redacted Tab DOM",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -43,6 +64,13 @@ TOOLS_SPEC: list[dict[str, Any]] = [
     {
         "name": "get_tab_console_errors",
         "description": "Return captured console errors/warnings and failed network summaries (with secrets scrubbed) for a shared tab.",
+        "annotations": {
+            "title": "Read Redacted Console Errors",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -54,7 +82,14 @@ TOOLS_SPEC: list[dict[str, Any]] = [
     },
     {
         "name": "get_tab_screenshot",
-        "description": "Return the latest visible viewport PNG screenshot captured from a shared tab.",
+        "description": "Return the latest viewport or stitched full-page screenshot captured from a shared tab as a multimodal image block.",
+        "annotations": {
+            "title": "Get Tab Screenshot",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -67,6 +102,13 @@ TOOLS_SPEC: list[dict[str, Any]] = [
     {
         "name": "request_tab_action",
         "description": "Propose a safe DOM interaction (click, fill, scroll, focus) on a shared tab. Never executes automatically; enters pending_approval until the user clicks Approve in the Chrome extension.",
+        "annotations": {
+            "title": "Queue Human-Approved DOM Action",
+            "readOnlyHint": False,
+            "destructiveHint": False,
+            "idempotentHint": False,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -83,6 +125,13 @@ TOOLS_SPEC: list[dict[str, Any]] = [
     {
         "name": "get_action_status",
         "description": "Check whether a proposed tab action was approved, rejected, failed, or is still pending_approval.",
+        "annotations": {
+            "title": "Check Queued Action Status",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -95,6 +144,13 @@ TOOLS_SPEC: list[dict[str, Any]] = [
     {
         "name": "get_redaction_audit",
         "description": "Return cumulative counts of secrets (JWTs, API keys, Bearer headers, credit cards, passwords) scrubbed automatically.",
+        "annotations": {
+            "title": "Read Secret Redaction Audit",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
         "inputSchema": {
             "type": "object",
             "properties": {},
@@ -122,7 +178,11 @@ class TabLensMcpRouter:
 
         if method == "initialize":
             client_proto = str(params.get("protocolVersion") or "2024-11-05")
-            proto = client_proto if client_proto in ("2024-11-05", "2025-03-26") else "2024-11-05"
+            proto = (
+                client_proto
+                if client_proto in ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25")
+                else "2025-03-26"
+            )
             return self._result(
                 req_id,
                 {

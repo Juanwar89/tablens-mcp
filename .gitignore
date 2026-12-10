@@ -5,5 +5,7 @@ __pycache__/
 *.pyc
 .tablens_token
 dist/
+build/
+*.egg-info/
 tmp/
 .DS_Store

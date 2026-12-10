@@ -2,32 +2,65 @@
 
 from __future__ import annotations
 
+import argparse
 import os
 import secrets
 import sys
 
+from . import __version__
 from .bridge_http import TabLensBridgeServer
 from .mcp_server import TabLensMcpRouter, serve_stdio
 from .store import TabLensStore
 
 
-def main() -> int:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        prog="tablens-mcp",
+        description="Opt-in Chrome MV3 + Python MCP stdio bridge with automatic secret redaction.",
+    )
+    parser.add_argument(
+        "--host",
+        default=os.environ.get("TABLENS_HOST", "127.0.0.1"),
+        help="Loopback bind host (default: 127.0.0.1 or TABLENS_HOST).",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=int(os.environ.get("TABLENS_PORT", "38471")),
+        help="Loopback bridge HTTP port (default: 38471 or TABLENS_PORT).",
+    )
+    parser.add_argument(
+        "--token",
+        default=os.environ.get("TABLENS_TOKEN", ""),
+        help="Pairing secret for X-TabLens-Token (default: TABLENS_TOKEN or ephemeral random).",
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"tablens-mcp {__version__}",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+
     if hasattr(sys.stdin, "reconfigure"):
         sys.stdin.reconfigure(encoding="utf-8")
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
 
-    host = os.environ.get("TABLENS_HOST", "127.0.0.1")
-    port = int(os.environ.get("TABLENS_PORT", "38471"))
-    env_token = os.environ.get("TABLENS_TOKEN")
-    token = env_token or secrets.token_urlsafe(32)
+    host = args.host
+    port = args.port
+    explicit_token = args.token.strip()
+    token = explicit_token or secrets.token_urlsafe(32)
 
     store = TabLensStore()
     bridge = TabLensBridgeServer(store=store, host=host, port=port, token=token)
     bridge.start_background()
 
     sys.stderr.write(f"[tablens-mcp] Loopback bridge listening on http://{host}:{bridge.actual_port}\n")
-    if not env_token:
+    if not explicit_token:
         sys.stderr.write(f"[tablens-mcp] Ephemeral pairing token: {token}\n")
     sys.stderr.flush()
 

@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tablens-mcp"
+version = "0.3.1"
+description = "Opt-in Chrome MV3 + zero-dependency Python MCP server with linear-time secret redaction and human-approved DOM actions."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+  {name = "Juan Camilo Arias (Juanwar89)"}
+]
+keywords = [
+  "mcp",
+  "model-context-protocol",
+  "chrome-extension",
+  "browser-context",
+  "secret-redaction",
+  "ai-agents",
+  "claude",
+  "cursor",
+  "antigravity"
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Software Development :: Testing",
+  "Topic :: Security"
+]
+dependencies = []
+
+[project.scripts]
+tablens-mcp = "server.__main__:main"
+
+[project.urls]
+Homepage = "https://juanwar89.github.io/tablens-mcp/"
+Repository = "https://github.com/Juanwar89/tablens-mcp"
+Issues = "https://github.com/Juanwar89/tablens-mcp/issues"
+
+[tool.setuptools]
+packages = ["server"]

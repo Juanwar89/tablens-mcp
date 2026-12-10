@@ -1,0 +1,42 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Juanwar89/tablens-mcp",
+  "title": "TabLens MCP",
+  "description": "Opt-in Chrome MV3 + zero-dep Python MCP bridge for logged-in browser tabs with C++20/Python secret redaction and human action approval.",
+  "version": "0.3.1",
+  "websiteUrl": "https://juanwar89.github.io/tablens-mcp/",
+  "repository": {
+    "url": "https://github.com/Juanwar89/tablens-mcp",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "tablens-mcp",
+      "version": "0.3.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "TABLENS_HOST",
+          "description": "Loopback host for the Chrome extension bridge (default: 127.0.0.1).",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "TABLENS_PORT",
+          "description": "Loopback port for the Chrome extension bridge (default: 38471).",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "TABLENS_TOKEN",
+          "description": "Local pairing secret shared with the Chrome MV3 extension via X-TabLens-Token.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

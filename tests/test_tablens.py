@@ -375,12 +375,14 @@ class TestTabLensMcp(unittest.TestCase):
                 self.assertTrue(line, f"EOF waiting for RPC {method}; stderr={stderr_lines}")
                 return json.loads(line)
 
-            init_res = rpc(1, "initialize", {"protocolVersion": "2024-11-05"})
+            init_res = rpc(1, "initialize", {"protocolVersion": "2025-06-18"})
             self.assertEqual(init_res["result"]["serverInfo"]["name"], "tablens-mcp")
+            self.assertEqual(init_res["result"]["protocolVersion"], "2025-06-18")
             rpc(None, "notifications/initialized", {})
 
             tools_res = rpc(2, "tools/list")
-            tool_names = {t["name"] for t in tools_res["result"]["tools"]}
+            tools_list = tools_res["result"]["tools"]
+            tool_names = {t["name"] for t in tools_list}
             self.assertEqual(
                 tool_names,
                 {
@@ -394,6 +396,16 @@ class TestTabLensMcp(unittest.TestCase):
                     "get_redaction_audit",
                 },
             )
+            for tool in tools_list:
+                ann = tool.get("annotations")
+                self.assertIsInstance(ann, dict, f"Missing MCP annotations on {tool['name']}")
+                self.assertIn("readOnlyHint", ann)
+                self.assertIn("destructiveHint", ann)
+                self.assertFalse(ann["destructiveHint"])
+                if tool["name"] == "request_tab_action":
+                    self.assertFalse(ann["readOnlyHint"])
+                else:
+                    self.assertTrue(ann["readOnlyHint"])
 
             tiny_png_b64 = base64.b64encode(
                 b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde"
@@ -529,6 +541,97 @@ class TestTabLensMcp(unittest.TestCase):
         self.assertEqual(es_keys, en_keys)
         html_keys = set(re.findall(r'data-i18n="([A-Za-z0-9_]+)"', popup_html))
         self.assertEqual(html_keys - es_keys, set())
+
+    def test_packaging_metadata_and_cli_version(self) -> None:
+        from server import __version__
+
+        pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        self.assertIn(f'version = "{__version__}"', pyproject)
+        self.assertIn('tablens-mcp = "server.__main__:main"', pyproject)
+        self.assertIn("dependencies = []", pyproject)
+
+        glama = json.loads((ROOT / "glama.json").read_text(encoding="utf-8"))
+        self.assertIn("Juanwar89", glama.get("maintainers", []))
+
+        srv = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
+        self.assertEqual(srv.get("version"), __version__)
+        self.assertEqual(srv.get("name"), "io.github.Juanwar89/tablens-mcp")
+
+        dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+        self.assertIn('ENTRYPOINT ["tablens-mcp"]', dockerfile)
+        self.assertIn("USER tablens", dockerfile)
+
+        ver = subprocess.run(
+            [sys.executable, "-m", "server", "--version"],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        self.assertIn(f"tablens-mcp {__version__}", ver.stdout + ver.stderr)
+
+    def test_docs_site_security_and_headless_playground(self) -> None:
+        docs_dir = ROOT / "docs"
+        index_html = (docs_dir / "index.html").read_text(encoding="utf-8")
+        app_js = (docs_dir / "assets" / "app.js").read_text(encoding="utf-8")
+
+        self.assertEqual(re.findall(r"\bon[a-z]+\s*=", index_html, re.IGNORECASE), [])
+        self.assertEqual(re.findall(r"\sstyle\s*=", index_html, re.IGNORECASE), [])
+        self.assertIn("juanwar89.goatcounter.com/count", index_html)
+        self.assertIn("google-site-verification", index_html)
+
+        for bad in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write(", "eval(", "new Function("):
+            self.assertNotIn(bad, app_js, f"Forbidden '{bad}' in docs/assets/app.js")
+        self.assertEqual(scan_js_delimiters(app_js), [])
+
+        chrome = (
+            shutil.which("google-chrome")
+            or shutil.which("chromium")
+            or shutil.which("chrome")
+            or (
+                r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+                if Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe").is_file()
+                else None
+            )
+        )
+        if not chrome:
+            return
+
+        import functools
+        import http.server
+
+        handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(docs_dir))
+        httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        port = httpd.server_address[1]
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with tempfile.TemporaryDirectory() as profile_dir:
+                cmd = [
+                    chrome,
+                    "--headless=new",
+                    "--disable-gpu",
+                    "--no-first-run",
+                    f"--user-data-dir={profile_dir}",
+                    "--virtual-time-budget=2500",
+                    "--dump-dom",
+                    f"http://127.0.0.1:{port}/index.html",
+                ]
+                if os.name != "nt":
+                    cmd.extend(["--no-sandbox", "--disable-dev-shm-usage"])
+                res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=25)
+                self.assertEqual(res.returncode, 0, res.stderr)
+                dom = res.stdout
+                self.assertIn("[REDACTED:JWT]", dom)
+                self.assertIn("[REDACTED:GITHUB_TOKEN]", dom)
+                self.assertIn("[REDACTED:AWS_KEY]", dom)
+                self.assertIn("[REDACTED:CREDIT_CARD]", dom)
+                self.assertIn("4532015112830367", dom)
+                self.assertNotIn("ghp_ExampleToken1234567890AbCdEfGhIj", dom.split('id="redact-output"')[1])
+                self.assertIn('"uvx"', dom)
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
 
 
 if __name__ == "__main__":

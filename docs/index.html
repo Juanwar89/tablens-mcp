@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="google-site-verification" content="79R-HK0JteV3Uq7Zjup6ZbTaFUmhCIuaeZkP0Yfn9No">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://gc.zgo.at; style-src 'self'; img-src 'self' https://juanwar89.goatcounter.com data:; connect-src 'self' https://juanwar89.goatcounter.com; object-src 'none'; base-uri 'self';">
+  <title>TabLens MCP — Opt-In Chrome Browser Context Bridge with C++20 Secret Redaction</title>
+  <meta name="description" content="Open-source, opt-in Chrome MV3 extension + zero-dependency Python MCP server with linear-time C++20 secret redaction, full-page DOM, stitched screenshots, and human Approve/Reject action controls.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://juanwar89.github.io/tablens-mcp/">
+  <link rel="icon" type="image/png" href="assets/icon128.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="TabLens MCP — Opt-In Chrome Context Bridge for AI Coding Agents">
+  <meta property="og:description" content="Let Antigravity, Claude, Cursor, VS Code, or Windsurf inspect already-logged-in Chrome tabs safely without cookies, remote debugging ports, or secret leaks.">
+  <meta property="og:url" content="https://juanwar89.github.io/tablens-mcp/">
+  <meta property="og:image" content="https://juanwar89.github.io/tablens-mcp/assets/screenshot_1_overview.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">
+        <img src="assets/icon128.png" alt="TabLens MCP logo" width="28" height="28">
+        <span>TabLens MCP</span>
+        <span class="version-pill">v0.3.1 · MIT</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#setup">Setup</a>
+        <a href="#playground">Redaction Demo</a>
+        <a href="#tools">8 MCP Tools</a>
+        <a href="#security">Security</a>
+        <a href="https://github.com/Juanwar89/tablens-mcp" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <section class="hero">
+      <span class="hero-kicker">100% Local Loopback · Zero Cookies · Zero Third-Party Python Deps</span>
+      <h1>Share logged-in Chrome tabs with your AI coding agent — without exposing secrets or remote debugging ports.</h1>
+      <p class="hero-sub">
+        TabLens MCP pairs an opt-in Chrome Manifest V3 extension with a local Python stdio MCP server and an optional C++20 linear-time secret redactor. Share full-page DOM, structured tables, stitched screenshots, and console errors with Antigravity, Claude Desktop/Code, Cursor, VS Code, or Windsurf while every DOM interaction stays behind a human <strong>Approve / Reject</strong> button.
+      </p>
+
+      <div class="quick-install">
+        <code id="quick-install-cmd">uvx --from git+https://github.com/Juanwar89/tablens-mcp tablens-mcp</code>
+        <button type="button" id="btn-copy-install" class="btn btn-sm">Copy command</button>
+      </div>
+
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/Juanwar89/tablens-mcp" target="_blank" rel="noopener noreferrer">View Source on GitHub</a>
+        <a class="btn" href="https://github.com/Juanwar89/tablens-mcp/releases/latest" target="_blank" rel="noopener noreferrer">Download Extension ZIP</a>
+        <a class="btn" href="#setup">Generate MCP Config</a>
+        <a class="btn" href="#playground">Test Redactor Live</a>
+      </div>
+
+      <div class="fact-strip">
+        <div class="fact-item">
+          <strong>Strict Opt-In MV3</strong>
+          <span>Only <code>activeTab</code>, <code>scripting</code>, <code>storage</code>, <code>alarms</code>. No <code>&lt;all_urls&gt;</code>, no <code>cookies</code>, no <code>history</code>.</span>
+        </div>
+        <div class="fact-item">
+          <strong>Full-Page + Live Auto-Sync</strong>
+          <span>Up to 60k chars DOM, open Shadow DOM, structured tables, 5-screen stitched captures, and multi-tab watch.</span>
+        </div>
+        <div class="fact-item">
+          <strong>Defense-in-Depth Redaction</strong>
+          <span>Masks JWTs, GitHub PATs, AWS/Google/OpenAI keys, Bearer headers, Luhn cards, and sensitive URL params.</span>
+        </div>
+        <div class="fact-item">
+          <strong>Human Action Queue</strong>
+          <span><code>request_tab_action</code> never auto-clicks. Every action enters <code>pending_approval</code> inside Chrome.</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="setup" class="panel">
+      <h2>1. Generate Your MCP Client Configuration</h2>
+      <p class="panel-lead">
+        Pick your AI coding client and installation mode, generate a fresh local pairing token, paste the JSON into your MCP config, then enter the same port and token inside the Chrome extension popup.
+      </p>
+
+      <div class="tabs-row" role="tablist" aria-label="MCP Client">
+        <button type="button" class="tab-btn active" data-client-tab="antigravity">Antigravity</button>
+        <button type="button" class="tab-btn" data-client-tab="claude">Claude Desktop / Code</button>
+        <button type="button" class="tab-btn" data-client-tab="cursor">Cursor</button>
+        <button type="button" class="tab-btn" data-client-tab="vscode">VS Code</button>
+        <button type="button" class="tab-btn" data-client-tab="windsurf">Windsurf</button>
+      </div>
+
+      <div class="config-controls">
+        <label class="field-inline" for="install-mode">
+          Run via
+          <select id="install-mode">
+            <option value="uvx">1-command (uvx)</option>
+            <option value="pip">Installed CLI (pip)</option>
+            <option value="repo">Local clone (python -m server)</option>
+          </select>
+        </label>
+        <label class="field-inline" for="cfg-port">
+          Port
+          <input id="cfg-port" class="port-input" type="text" value="38471" inputmode="numeric">
+        </label>
+        <label class="field-inline" for="cfg-token">
+          Token
+          <input id="cfg-token" class="token-input" type="text" value="replace-with-a-random-local-token">
+        </label>
+        <button type="button" id="btn-gen-token" class="btn btn-sm">Generate Random Token</button>
+        <button type="button" id="btn-copy-config" class="btn btn-primary btn-sm">Copy JSON</button>
+      </div>
+
+      <div class="code-meta">
+        <span id="config-path-hint">Antigravity config file: ~/.gemini/config/mcp_config.json</span>
+        <span id="config-copy-status" class="status-note" aria-live="polite"></span>
+      </div>
+
+      <div class="code-block">
+        <pre id="config-output"></pre>
+      </div>
+    </section>
+
+    <section id="playground" class="panel">
+      <h2>2. Live Secret Redaction Playground (100% Browser Local)</h2>
+      <p class="panel-lead">
+        Paste synthetic logs, headers, or URLs below to verify the exact redaction rules TabLens runs on both the Chrome extension and the Python / C++20 server before any text reaches an LLM. Nothing leaves this page.
+      </p>
+
+      <div class="cta-row">
+        <button type="button" id="btn-load-sample" class="btn btn-sm">Load Realistic Sample</button>
+        <button type="button" id="btn-clear-sample" class="btn btn-sm">Clear</button>
+      </div>
+
+      <div class="playground-grid">
+        <div class="playground-col">
+          <label for="redact-input">Raw Page / Console Text (synthetic test input)</label>
+          <textarea id="redact-input" class="playground-textarea" spellcheck="false"></textarea>
+        </div>
+        <div class="playground-col">
+          <label for="redact-output">Redacted Output Sent to MCP Agent</label>
+          <pre id="redact-output" class="playground-output"></pre>
+        </div>
+      </div>
+
+      <div id="redact-audit-bar" class="audit-bar" aria-live="polite"></div>
+    </section>
+
+    <section class="panel">
+      <h2>3. Visual Overview</h2>
+      <p class="panel-lead">
+        Daylight DevTools popup interface designed for inspecting real dashboards (Google Analytics, Search Console, localhost apps, admin panels) with zero visual clutter.
+      </p>
+      <div class="screenshots-grid">
+        <figure class="shot-card">
+          <img src="assets/screenshot_1_overview.png" alt="TabLens MCP opt-in Chrome popup and full-page capture overview" loading="lazy">
+          <figcaption>One-click Share Full Page, per-origin Live Auto-Sync, and multi-tab watch inside Chrome.</figcaption>
+        </figure>
+        <figure class="shot-card">
+          <img src="assets/screenshot_2_redaction.png" alt="TabLens MCP automatic secret redaction and human approval queue" loading="lazy">
+          <figcaption>Defense-in-depth secret redaction audit and Approve / Reject queue before DOM actions run.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="tools" class="panel">
+      <h2>4. Exposed MCP Tools &amp; Annotations</h2>
+      <p class="panel-lead">
+        All 8 tools publish MCP <code>annotations</code> (<code>readOnlyHint</code>, <code>destructiveHint</code>, <code>openWorldHint</code>) over JSON-RPC 2.0 stdio.
+      </p>
+      <div class="tools-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tool Name</th>
+              <th>Safety Profile</th>
+              <th>Purpose</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>check_bridge_status</code></td>
+              <td><span class="badge-ro">readOnlyHint</span></td>
+              <td>Returns local loopback port, shared tab count, and pending approval queue count.</td>
+            </tr>
+            <tr>
+              <td><code>list_shared_tabs</code></td>
+              <td><span class="badge-ro">readOnlyHint</span></td>
+              <td>Lists only the tabs you explicitly opted in to share.</td>
+            </tr>
+            <tr>
+              <td><code>get_tab_dom</code></td>
+              <td><span class="badge-ro">readOnlyHint</span></td>
+              <td>Redacted full-page DOM (up to 60k chars), headings, open Shadow DOM, tables, and interactive controls.</td>
+            </tr>
+            <tr>
+              <td><code>get_tab_console_errors</code></td>
+              <td><span class="badge-ro">readOnlyHint</span></td>
+              <td>Captured console warnings/errors and failed network summaries with secrets scrubbed.</td>
+            </tr>
+            <tr>
+              <td><code>get_tab_screenshot</code></td>
+              <td><span class="badge-ro">readOnlyHint</span></td>
+              <td>Returns the latest viewport or 5-screen stitched screenshot as an MCP multimodal image block.</td>
+            </tr>
+            <tr>
+              <td><code>request_tab_action</code></td>
+              <td><span class="badge-gate">human approval</span></td>
+              <td>Queues <code>click</code>, <code>fill</code>, <code>scroll</code>, or <code>focus</code> into <code>pending_approval</code>; blocks password/card selectors.</td>
+            </tr>
+            <tr>
+              <td><code>get_action_status</code></td>
+              <td><span class="badge-ro">readOnlyHint</span></td>
+              <td>Reports whether a queued action is <code>pending_approval</code>, <code>approved</code>, <code>rejected</code>, or <code>failed</code>.</td>
+            </tr>
+            <tr>
+              <td><code>get_redaction_audit</code></td>
+              <td><span class="badge-ro">readOnlyHint</span></td>
+              <td>Cumulative count of scrubbed secrets by category across the current bridge session.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="security" class="panel">
+      <h2>5. Security Boundaries &amp; Honest Limitations</h2>
+      <div class="security-grid">
+        <div class="sec-card">
+          <h3>Loopback + Extension-Only CORS</h3>
+          <p>Binds strictly to <code>127.0.0.1</code>, verifies <code>X-TabLens-Token</code> in constant time, and rejects web page origins with <code>403 Forbidden</code>.</p>
+        </div>
+        <div class="sec-card">
+          <h3>No Credential Harvesting</h3>
+          <p>Does not request <code>cookies</code>, <code>history</code>, <code>tabs</code>, or <code>&lt;all_urls&gt;</code>. Chrome's encrypted cookie jar is never read.</p>
+        </div>
+        <div class="sec-card">
+          <h3>Linear-Time C++20 Engine</h3>
+          <p>Includes <code>native/redactor.cpp</code> with zero regex backtracking, verified against Python parity in GitHub Actions CI.</p>
+        </div>
+        <div class="sec-card">
+          <h3>Honest Limitations</h3>
+          <p>Chrome restricts scripting on <code>chrome://</code> and Web Store pages. Requires running the lightweight local Python bridge alongside Chrome.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div>Built by <a href="https://juanwar89.github.io/" target="_blank" rel="noopener noreferrer">Juan Camilo Arias (Juanwar89)</a> · MIT License</div>
+      <div>
+        <a href="https://github.com/Juanwar89/tablens-mcp" target="_blank" rel="noopener noreferrer">GitHub</a> ·
+        <a href="https://github.com/Juanwar89/tablens-mcp/issues" target="_blank" rel="noopener noreferrer">Issues</a> ·
+        <a href="https://juanwar89.github.io/" target="_blank" rel="noopener noreferrer">Custom MCP Builds</a> ·
+        <a href="https://ko-fi.com/juanwar89" target="_blank" rel="noopener noreferrer">Support on Ko-fi</a>
+      </div>
+    </footer>
+  </main>
+
+  <script src="assets/app.js" defer></script>
+  <script data-goatcounter="https://juanwar89.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
