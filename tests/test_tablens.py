@@ -494,6 +494,7 @@ class TestTabLensMcp(unittest.TestCase):
     def test_chrome_extension_mv3_security_and_i18n(self) -> None:
         manifest = json.loads((EXT_DIR / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["manifest_version"], 3)
+        self.assertLessEqual(len(manifest["description"]), 132)
         self.assertEqual(set(manifest["permissions"]), {"activeTab", "scripting", "storage", "alarms"})
         self.assertEqual(manifest.get("background", {}).get("service_worker"), "service_worker.js")
         for forbidden_perm in ("<all_urls>", "cookies", "history", "tabs", "webRequest"):
