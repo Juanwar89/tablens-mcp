@@ -10,6 +10,7 @@ import sys
 from . import __version__
 from .bridge_http import TabLensBridgeServer
 from .mcp_server import TabLensMcpRouter, serve_stdio
+from .redactor import load_custom_policy
 from .store import TabLensStore
 
 
@@ -35,6 +36,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Pairing secret for X-TabLens-Token (default: TABLENS_TOKEN or ephemeral random).",
     )
     parser.add_argument(
+        "--policy-file",
+        default=os.environ.get("TABLENS_POLICY_FILE", ""),
+        help="Optional JSON file with custom organization redaction regex rules (TABLENS_POLICY_FILE).",
+    )
+    parser.add_argument(
+        "--audit-log",
+        default=os.environ.get("TABLENS_AUDIT_LOG", ""),
+        help="Optional append-only JSONL compliance audit log path (TABLENS_AUDIT_LOG).",
+    )
+    parser.add_argument(
         "--version",
         action="version",
         version=f"tablens-mcp {__version__}",
@@ -55,7 +66,11 @@ def main(argv: list[str] | None = None) -> int:
     explicit_token = args.token.strip()
     token = explicit_token or secrets.token_urlsafe(32)
 
-    store = TabLensStore()
+    if args.policy_file.strip():
+        loaded_rules = load_custom_policy(args.policy_file.strip())
+        sys.stderr.write(f"[tablens-mcp] Loaded {loaded_rules} custom policy rules from {args.policy_file.strip()}\n")
+
+    store = TabLensStore(audit_log_path=args.audit_log.strip() or None)
     bridge = TabLensBridgeServer(store=store, host=host, port=port, token=token)
     bridge.start_background()
 

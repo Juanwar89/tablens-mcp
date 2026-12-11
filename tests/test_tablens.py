@@ -18,7 +18,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from server.bridge_http import TabLensBridgeServer  # noqa: E402
-from server.redactor import redact_payload, redact_text, redact_url  # noqa: E402
+from server.redactor import load_custom_policy, redact_payload, redact_text, redact_url  # noqa: E402
 from server.store import TabLensStore  # noqa: E402
 
 EXT_DIR = ROOT / "extension"
@@ -569,6 +569,63 @@ class TestTabLensMcp(unittest.TestCase):
             check=True,
         )
         self.assertIn(f"tablens-mcp {__version__}", ver.stdout + ver.stderr)
+
+    def test_team_policy_pack_and_jsonl_audit_log(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            policy_path = Path(tmp) / "policy.json"
+            audit_path = Path(tmp) / "audit.jsonl"
+            policy_path.write_text(
+                json.dumps(
+                    {
+                        "sensitive_query_keys": ["patient_mrn"],
+                        "sensitive_dict_keys": ["internal_pin"],
+                        "rules": [
+                            {
+                                "id": "emp_id",
+                                "pattern": r"EMP-[0-9]{6}",
+                                "replacement": "[REDACTED:EMP_ID]",
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            try:
+                loaded = load_custom_policy(policy_path)
+                self.assertEqual(loaded, 1)
+                clean_txt, counts = redact_text("Assigned to EMP-849201 on duty")
+                self.assertIn("[REDACTED:EMP_ID]", clean_txt)
+                self.assertNotIn("EMP-849201", clean_txt)
+                self.assertEqual(counts["custom_policy"], 1)
+
+                clean_u, u_counts = redact_url("https://ehr.internal/chart?patient_mrn=99182&view=summary")
+                self.assertNotIn("99182", clean_u)
+                self.assertEqual(u_counts["url_param"], 1)
+
+                clean_d, d_counts = redact_payload({"internal_pin": "7741", "ok": "yes"})
+                self.assertEqual(clean_d["internal_pin"], "[REDACTED:SENSITIVE_FIELD]")
+                self.assertEqual(d_counts["sensitive_field"], 1)
+
+                store = TabLensStore(audit_log_path=audit_path)
+                store.upsert_snapshot(
+                    tab_id="9",
+                    url="https://ehr.internal/chart",
+                    title="Chart",
+                    dom={"text_excerpt": clean_txt},
+                    console_logs=[],
+                    network_errors=[],
+                    screenshot_b64="",
+                    screenshot_mime="image/png",
+                    redaction_counts=counts,
+                )
+                lines = audit_path.read_text(encoding="utf-8").strip().splitlines()
+                self.assertEqual(len(lines), 1)
+                rec = json.loads(lines[0])
+                self.assertEqual(rec["origin_host"], "ehr.internal")
+                self.assertEqual(rec["total_scrubbed"], 1)
+                self.assertEqual(rec["categories"]["custom_policy"], 1)
+            finally:
+                load_custom_policy(None)
 
     def test_docs_site_security_and_headless_playground(self) -> None:
         docs_dir = ROOT / "docs"

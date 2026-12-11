@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import json
+import os
 import threading
 import time
 import uuid
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from .redactor import CATEGORIES, empty_counts, merge_counts, redact_text
 
@@ -30,11 +35,13 @@ _SENSITIVE_SELECTOR_HINTS = (
 
 
 class TabLensStore:
-    def __init__(self) -> None:
+    def __init__(self, audit_log_path: str | Path | None = None) -> None:
         self._lock = threading.RLock()
         self._tabs: dict[str, dict[str, Any]] = {}
         self._actions: dict[str, dict[str, Any]] = {}
         self._redaction_audit: dict[str, int] = empty_counts()
+        raw_log = str(audit_log_path or os.environ.get("TABLENS_AUDIT_LOG") or "").strip()
+        self._audit_log_path: Path | None = Path(raw_log) if raw_log else None
 
     def upsert_snapshot(
         self,
@@ -72,6 +79,22 @@ class TabLensStore:
         with self._lock:
             self._tabs[record["tab_id"]] = record
             merge_counts(self._redaction_audit, redaction_counts)
+            if self._audit_log_path is not None:
+                try:
+                    self._audit_log_path.parent.mkdir(parents=True, exist_ok=True)
+                    non_zero = {k: int(v) for k, v in redaction_counts.items() if int(v) > 0}
+                    entry = {
+                        "timestamp_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                        "event": "snapshot_ingested",
+                        "tab_id": record["tab_id"],
+                        "origin_host": urlsplit(url).netloc if url else "",
+                        "total_scrubbed": sum(non_zero.values()),
+                        "categories": non_zero,
+                    }
+                    with self._audit_log_path.open("a", encoding="utf-8") as fh:
+                        fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+                except OSError:
+                    pass
             return {
                 "tab_id": record["tab_id"],
                 "url": record["url"],
