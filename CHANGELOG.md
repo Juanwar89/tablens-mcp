@@ -1,0 +1,23 @@
+# Changelog
+
+All notable changes to **TabLens MCP** are documented in this file.
+
+## [0.3.2] - 2026-12-10
+### Added
+- Enterprise `TABLENS_POLICY_FILE` custom organization regex rules and `TABLENS_AUDIT_LOG` append-only JSONL compliance audit logging (`--policy-file`, `--audit-log`).
+- 5-stage animated secret-redaction & token-reduction demonstration (`store_assets/demo_redaction_live.gif`) and reproducible benchmark tear-down (`docs/browser-mcp-security-benchmark.html`).
+- Persistent leak-shield counter in the browser-local interactive playground.
+- `SECURITY.md` and `CHANGELOG.md` governance documentation.
+
+## [0.3.1] - 2026-12-10
+### Added
+- PEP 621 `pyproject.toml` zero-dependency packaging (`uvx` / `pip` `tablens-mcp` CLI), non-root `Dockerfile`, `glama.json`, and `server.json`.
+- MCP 2025 tool `annotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) across all 8 tools and protocol negotiation up to `2025-11-25`.
+- Live GitHub Pages documentation site (`https://juanwar89.github.io/tablens-mcp/`) with 5-client MCP config generator and local redaction playground.
+
+## [0.3.0] - 2026-12-10
+### Added
+- Full-page 60,000-char semantic DOM traversal including open Shadow DOM and structured `<table>` / `[role="grid"]` extraction.
+- Up to 5-screen stitched full-page screenshots with scroll restoration.
+- Opt-in cross-site `Live Auto-Sync` (`LIVE` badge) and Multi-Tab Live Watch.
+- Daylight DevTools popup redesign and bespoke browser-tab + optical-lens icon (`16/48/128`).
