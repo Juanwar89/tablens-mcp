@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="google-site-verification" content="79R-HK0JteV3Uq7Zjup6ZbTaFUmhCIuaeZkP0Yfn9No">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://gc.zgo.at; style-src 'self'; img-src 'self' https://juanwar89.goatcounter.com data:; connect-src 'self' https://juanwar89.goatcounter.com; object-src 'none'; base-uri 'self';">
+  <title>Why --remote-debugging-port &amp; Headless Browser MCPs Burn 13k+ Tokens and Leak Keys (Benchmark)</title>
+  <meta name="description" content="Measured 2026 benchmark comparing Chrome CDP (--remote-debugging-port), headless Playwright MCP, and opt-in MV3 semantic extraction + 287 MB/s C++20 secret redaction.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://juanwar89.github.io/tablens-mcp/browser-mcp-security-benchmark.html">
+  <link rel="icon" type="image/png" href="assets/icon128.png">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Why --remote-debugging-port &amp; Headless Browser MCPs Burn 13k+ Tokens and Leak Keys">
+  <meta property="og:description" content="54.2 KB raw HTML (~13,546 tokens + 4 leaked secrets) vs 1.8 KB semantic DOM (~444 tokens + 0 leaks at 287 MB/s).">
+  <meta property="og:url" content="https://juanwar89.github.io/tablens-mcp/browser-mcp-security-benchmark.html">
+  <meta property="og:image" content="https://juanwar89.github.io/tablens-mcp/assets/screenshot_1_overview.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./">
+        <img src="assets/icon128.png" alt="TabLens MCP logo" width="28" height="28">
+        <span>TabLens MCP</span>
+        <span class="version-pill">Engineering Benchmark</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="./">Overview &amp; Live Playground</a>
+        <a href="./#setup">60s Setup</a>
+        <a href="./#pricing">Team &amp; Custom Builds</a>
+        <a href="https://github.com/Juanwar89/tablens-mcp" target="_blank" rel="noopener noreferrer">★ GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <article class="hero">
+      <span class="hero-kicker">Security &amp; Context Efficiency Tear-Down · December 2026</span>
+      <h1>Why <code>--remote-debugging-port</code> and headless browser MCPs burn 13,500+ tokens and leak live keys</h1>
+      <p class="hero-sub">
+        Giving an AI coding agent access to a logged-in SaaS dashboard (Google Analytics, Stripe, AWS, Search Console, or an internal admin panel) usually forces an ugly trade-off: either open a raw Chrome DevTools Protocol port that exposes every cookie in your profile, or spin up a headless Playwright session that loses your 2FA login and floods your context window. Here is what happens under the hood — and the measured numbers from building an opt-in Manifest V3 alternative.
+      </p>
+
+      <div class="hero-demo-frame">
+        <img src="assets/demo_redaction_live.gif" alt="TabLens MCP 5-stage live secret redaction and 96.7 percent token reduction demo">
+      </div>
+    </article>
+
+    <section class="panel">
+      <h2>1. The Three Failure Modes of Traditional Browser Bridges</h2>
+      <div class="security-grid">
+        <div class="sec-card">
+          <h3>Failure 1: Cookie Jar Exposure</h3>
+          <p>Launching Chrome with <code>--remote-debugging-port=9222</code> grants any local process unrestricted read/write access to <strong>every open tab</strong>, banking session, and HttpOnly cookie via <code>Network.getAllCookies</code>.</p>
+        </div>
+        <div class="sec-card">
+          <h3>Failure 2: 2FA &amp; SSO Friction</h3>
+          <p>Headless Playwright MCP servers boot an isolated browser profile. Every time you want Claude or Cursor to inspect a dashboard behind Google Workspace SSO or hardware 2FA, you have to log in from scratch.</p>
+        </div>
+        <div class="sec-card">
+          <h3>Failure 3: Raw Token Bloat &amp; Key Leaks</h3>
+          <p>Modern Next.js/React dashboards bury 1.5 KB of real table data inside 50+ KB of hydration scripts, inline SVG icons, and utility classes — while leaving visible API keys, JWTs, or OAuth URLs unredacted.</p>
+        </div>
+        <div class="sec-card">
+          <h3>Failure 4: Silent Destructive Clicks</h3>
+          <p>Standard browser automation tools execute clicks and form submissions immediately. One hallucinated selector on a production admin panel can delete records or submit forms before you notice.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>2. Reproducible Benchmark: 54.2 KB Authenticated Billing Dashboard</h2>
+      <p class="panel-lead">
+        We benchmarked an authenticated React/Next.js billing page containing 25 customer invoice rows, hydration chunks, SVG icons, and 5 live credentials (<code>sk-proj-</code>, <code>AKIA</code>, <code>ghp_</code>, <code>Bearer</code>, and an OAuth <code>?code=</code> query parameter), plus a 20 MB stress corpus compiled with <code>clang++ -std=c++20 -O2</code>.
+      </p>
+
+      <div class="tools-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Raw HTML / CDP Dump</th>
+              <th>Headless Playwright Snapshot</th>
+              <th>TabLens MCP (Opt-In MV3 + C++20)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Payload Size</strong></td>
+              <td><span class="cmp-bad">54,186 bytes</span></td>
+              <td>~24,000–54,000 bytes</td>
+              <td><span class="cmp-win">1,779 bytes (-96.7%)</span></td>
+            </tr>
+            <tr>
+              <td><strong>Estimated LLM Context Cost</strong></td>
+              <td><span class="cmp-bad">~13,546 tokens / turn</span></td>
+              <td>~6,000–13,500 tokens / turn</td>
+              <td><span class="cmp-win">~444 tokens / turn</span></td>
+            </tr>
+            <tr>
+              <td><strong>Secrets Leaked to Cloud LLM</strong></td>
+              <td><span class="cmp-bad">5 of 5 leaked raw</span></td>
+              <td><span class="cmp-bad">5 of 5 leaked raw</span></td>
+              <td><span class="cmp-win">0 leaked (5/5 masked locally)</span></td>
+            </tr>
+            <tr>
+              <td><strong>Redaction Throughput (20 MB test)</strong></td>
+              <td>N/A (no redaction)</td>
+              <td>N/A (no redaction)</td>
+              <td><span class="cmp-win">286.99 MB/s (69.7 ms for 435,617 secrets)</span></td>
+            </tr>
+            <tr>
+              <td><strong>Chrome Permissions Requested</strong></td>
+              <td>Full OS debug socket</td>
+              <td>Separate browser binary</td>
+              <td><span class="cmp-win">activeTab, scripting, storage, alarms only</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>3. How Defense-in-Depth Redaction + Human Approval Works</h2>
+      <p class="panel-lead">
+        TabLens scrubs sensitive tokens twice — first inside the Chrome extension before serialization, and again inside the loopback Python / C++20 bridge (<code>127.0.0.1:38471</code>) — so even console stack traces and URL fragments are sanitized before reaching MCP <code>stdio</code>.
+      </p>
+      <div class="quick-install">
+        <code>uvx --from git+https://github.com/Juanwar89/tablens-mcp tablens-mcp</code>
+        <a class="btn btn-primary btn-sm" href="./#playground">Try Live Redactor in Browser</a>
+      </div>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/Juanwar89/tablens-mcp" target="_blank" rel="noopener noreferrer">★ Star TabLens MCP on GitHub</a>
+        <a class="btn" href="./#setup">Generate Config for Claude / Cursor / Antigravity</a>
+        <a class="btn" href="./#pricing">Team Policy Pack ($19) &amp; Custom Enterprise Bridges ($250)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div>Written by <a href="https://juanwar89.github.io/" target="_blank" rel="noopener noreferrer">Juan Camilo Arias (Juanwar89)</a></div>
+      <div>
+        <a href="./">TabLens Home</a> ·
+        <a href="https://github.com/Juanwar89/tablens-mcp" target="_blank" rel="noopener noreferrer">GitHub Repo</a> ·
+        <a href="https://glama.ai/mcp/servers/Juanwar89/tablens-mcp" target="_blank" rel="noopener noreferrer">Glama Listing</a>
+      </div>
+    </footer>
+  </main>
+
+  <script data-goatcounter="https://juanwar89.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

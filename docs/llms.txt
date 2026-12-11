@@ -3,6 +3,8 @@
 > Open-source, opt-in Chrome MV3 extension + zero-dependency Python MCP server + C++20 linear-time secret redactor that lets AI coding agents (Antigravity, Claude Desktop, Claude Code, Cursor, VS Code, Windsurf) inspect already-logged-in browser tabs safely without exposing cookies, passwords, or remote debugging ports.
 
 - Live Docs, Config Generator & Interactive Redaction Demo: https://juanwar89.github.io/tablens-mcp/
+- Security & Context Token Benchmark (96.7% fewer tokens, 287 MB/s C++20 redaction): https://juanwar89.github.io/tablens-mcp/browser-mcp-security-benchmark.html
+- Glama MCP Directory Listing: https://glama.ai/mcp/servers/Juanwar89/tablens-mcp
 - GitHub Repository & Releases: https://github.com/Juanwar89/tablens-mcp
 - 1-Command Run: `uvx --from git+https://github.com/Juanwar89/tablens-mcp tablens-mcp`
 - Custom MCP & Automation Engineering: https://juanwar89.github.io/

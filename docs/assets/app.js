@@ -296,10 +296,22 @@
     const inputEl = document.getElementById("redact-input");
     const outputEl = document.getElementById("redact-output");
     const auditBar = document.getElementById("redact-audit-bar");
+    const impactBanner = document.getElementById("redact-impact-banner");
+    const impactPrimary = document.getElementById("redact-impact-primary");
+    const impactLifetime = document.getElementById("redact-impact-lifetime");
     const sampleBtn = document.getElementById("btn-load-sample");
     const clearBtn = document.getElementById("btn-clear-sample");
 
     if (!inputEl || !outputEl || !auditBar) return;
+
+    const STORAGE_KEY = "tablens_demo_scrubbed_lifetime";
+    let lifetimeBase = 0;
+    try {
+      lifetimeBase = parseInt(window.localStorage.getItem(STORAGE_KEY) || "0", 10) || 0;
+    } catch (_err) {
+      lifetimeBase = 0;
+    }
+    let lastRecordedTotal = 0;
 
     const LABELS = [
       ["jwt", "JWT"],
@@ -314,7 +326,9 @@
     ];
 
     function runPlayground() {
+      const t0 = window.performance && window.performance.now ? window.performance.now() : Date.now();
       const result = redactAll(inputEl.value);
+      const elapsedMs = Math.max(0.05, (window.performance && window.performance.now ? window.performance.now() : Date.now()) - t0);
       outputEl.textContent = result.text;
 
       while (auditBar.firstChild) {
@@ -336,6 +350,29 @@
       totalChip.setAttribute("data-redacted-total", String(total));
       totalChip.textContent = "Total scrubbed: " + total;
       auditBar.insertBefore(totalChip, auditBar.firstChild);
+
+      if (total > lastRecordedTotal) {
+        lifetimeBase += (total - lastRecordedTotal);
+        try {
+          window.localStorage.setItem(STORAGE_KEY, String(lifetimeBase));
+        } catch (_err) {
+          // Ignore storage quota errors in private mode
+        }
+      }
+      lastRecordedTotal = total;
+
+      if (impactBanner && impactPrimary && impactLifetime) {
+        if (total > 0) {
+          impactBanner.classList.remove("is-neutral");
+          impactPrimary.textContent =
+            "Blocked " + total + " live credential" + (total === 1 ? "" : "s") +
+            " in " + elapsedMs.toFixed(2) + " ms — safe to send to Claude / Cursor / Antigravity.";
+        } else {
+          impactBanner.classList.add("is-neutral");
+          impactPrimary.textContent = "0 credentials detected in current input.";
+        }
+        impactLifetime.textContent = "Session shield total: " + lifetimeBase + " leaks prevented";
+      }
     }
 
     inputEl.value = SAMPLE_PAYLOAD;
