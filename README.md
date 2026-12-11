@@ -1,6 +1,7 @@
 # TabLens MCP
 
 [![Cloud QA & C++20](https://github.com/Juanwar89/tablens-mcp/actions/workflows/cloud_workers.yml/badge.svg)](https://github.com/Juanwar89/tablens-mcp/actions/workflows/cloud_workers.yml)
+[![Glama MCP Server](https://glama.ai/mcp/servers/Juanwar89/tablens-mcp/badges/score.svg)](https://glama.ai/mcp/servers/Juanwar89/tablens-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Docs & Live Redaction Demo](https://img.shields.io/badge/Docs-Live%20Demo-0b57d0.svg)](https://juanwar89.github.io/tablens-mcp/)
 
@@ -123,6 +124,18 @@ python -m unittest discover -s tests -v
 ## Honest Limitations
 - Chrome restricts content script injection on `chrome://`, `edge://`, and Chrome Web Store gallery pages.
 - Requires running the lightweight local Python bridge (`127.0.0.1`) alongside Chrome (there is no remote cloud server by design).
+
+---
+
+## Try it on Glama
+
+TabLens MCP is indexed on the [Glama MCP Server Directory](https://glama.ai/mcp/servers/Juanwar89/tablens-mcp):
+
+[![TabLens MCP Glama Badge](https://glama.ai/mcp/servers/Juanwar89/tablens-mcp/badge)](https://glama.ai/mcp/servers/Juanwar89/tablens-mcp)
+
+Visit the [TabLens MCP Glama listing](https://glama.ai/mcp/servers/Juanwar89/tablens-mcp) to:
+- browse the server's 8 annotated MCP tools and check its quality score
+- test the server online using [MCP Inspector](https://glama.ai/mcp/inspector)
 
 ---
 
