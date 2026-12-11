@@ -1,6 +1,7 @@
 # TabLens MCP
 
 [![Cloud QA & C++20](https://github.com/Juanwar89/tablens-mcp/actions/workflows/cloud_workers.yml/badge.svg)](https://github.com/Juanwar89/tablens-mcp/actions/workflows/cloud_workers.yml)
+[![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-Install%20Extension-0b57d0.svg)](https://chromewebstore.google.com/detail/lkonogpbkgjkbegiddmboffofhihhbgc)
 [![Glama MCP Server](https://glama.ai/mcp/servers/Juanwar89/tablens-mcp/badges/score.svg)](https://glama.ai/mcp/servers/Juanwar89/tablens-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Docs & Live Redaction Demo](https://img.shields.io/badge/Docs-Live%20Demo-0b57d0.svg)](https://juanwar89.github.io/tablens-mcp/)
@@ -9,8 +10,9 @@
 
 **TabLens MCP** lets Claude Code, Claude Desktop, Cursor, Antigravity, VS Code, and Windsurf inspect **the Chrome tab you already have logged in** — extracting clean full-page DOM + tables (`~96.7%` fewer tokens than raw HTML), scrubbing credentials locally at **`287 MB/s`** (C++20 linear-time engine) **before text leaves your machine**, and gating every click/fill behind a human **Approve / Reject** button inside Chrome.
 
+- **1-Click Chrome Extension (Chrome Web Store):** https://chromewebstore.google.com/detail/lkonogpbkgjkbegiddmboffofhihhbgc
 - **Interactive Playground & 1-Click Config Generator:** https://juanwar89.github.io/tablens-mcp/
-- **Download Chrome MV3 Extension (ZIP):** https://github.com/Juanwar89/tablens-mcp/releases/latest
+- **Offline ZIP / Source Releases (`v0.3.2`):** https://github.com/Juanwar89/tablens-mcp/releases/latest
 
 ![TabLens MCP Live Secret Redaction & Human Action Gate](store_assets/demo_redaction_live.gif)
 
@@ -61,9 +63,9 @@ tablens-mcp --version
 See [examples/antigravity_mcp_config.json](examples/antigravity_mcp_config.json) or generate ready-to-paste JSON for Antigravity, Claude, Cursor, VS Code, or Windsurf at https://juanwar89.github.io/tablens-mcp/#setup.
 
 ### 2. Pair the Chrome MV3 Extension
-1. Download `tablens-mcp-v0.3.1.zip` from [Releases](https://github.com/Juanwar89/tablens-mcp/releases/latest) (or use `extension/` from this repo).
-2. Open `chrome://extensions` → enable **Developer mode** → **Load unpacked** → select `extension/`.
-3. Open the **TabLens MCP** popup, enter port `38471` and your matching `TABLENS_TOKEN`, click **Save & Test**, then click **Share Full Page** or **Enable Live Auto-Sync** (`LIVE` badge) on the tab you want your AI agent to see.
+1. **Recommended (1-click):** Install **[TabLens MCP Bridge from the Chrome Web Store](https://chromewebstore.google.com/detail/lkonogpbkgjkbegiddmboffofhihhbgc)**.
+   - *Offline / Developer Mode alternative:* Download `tablens-mcp-v0.3.2.zip` from [Releases](https://github.com/Juanwar89/tablens-mcp/releases/latest) (or use `extension/` from this repo), open `chrome://extensions` → enable **Developer mode** → **Load unpacked** → select `extension/`.
+2. Open the **TabLens MCP** popup, enter port `38471` and your matching `TABLENS_TOKEN`, click **Save & Test**, then click **Share Full Page** or **Enable Live Auto-Sync** (`LIVE` badge) on the tab you want your AI agent to see.
 
 ---
 

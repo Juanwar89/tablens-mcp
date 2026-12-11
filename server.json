@@ -3,7 +3,7 @@
   "name": "io.github.Juanwar89/tablens-mcp",
   "title": "TabLens MCP",
   "description": "Opt-in Chrome MV3 + zero-dep Python MCP bridge for logged-in browser tabs with C++20/Python secret redaction and human action approval.",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "websiteUrl": "https://juanwar89.github.io/tablens-mcp/",
   "repository": {
     "url": "https://github.com/Juanwar89/tablens-mcp",
@@ -13,7 +13,7 @@
     {
       "registryType": "pypi",
       "identifier": "tablens-mcp",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "transport": {
         "type": "stdio"
       },

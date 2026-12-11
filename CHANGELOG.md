@@ -2,8 +2,10 @@
 
 All notable changes to **TabLens MCP** are documented in this file.
 
-## [0.3.2] - 2026-12-10
+## [0.3.2] - 2026-12-11
 ### Added
+- **Chrome Web Store 1-click install** published (`lkonogpbkgjkbegiddmboffofhihhbgc`), wired into README, interactive docs site, and `llms.txt`.
+- Synchronized package metadata (`pyproject.toml`, `server.json`, `server.__version__`) to `0.3.2`.
 - Enterprise `TABLENS_POLICY_FILE` custom organization regex rules and `TABLENS_AUDIT_LOG` append-only JSONL compliance audit logging (`--policy-file`, `--audit-log`).
 - 5-stage animated secret-redaction & token-reduction demonstration (`store_assets/demo_redaction_live.gif`) and reproducible benchmark tear-down (`docs/browser-mcp-security-benchmark.html`).
 - Persistent leak-shield counter in the browser-local interactive playground.
