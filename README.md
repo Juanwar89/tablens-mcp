@@ -128,5 +128,5 @@ Visit the [TabLens MCP Glama listing](https://glama.ai/mcp/servers/Juanwar89/tab
 | Tier | Price | What You Get |
 | :--- | :--- | :--- |
 | **Individual Open Source** | **Free (MIT)** | Full Chrome MV3 extension, 8 MCP tools, Live Auto-Sync, Multi-Tab Watch, Python & C++20 redactor. |
-| **Team Policy Pack (Early License)** | **$19 one-time** | Custom organization regex rulepack (`INTERNAL_ID`, custom auth headers), JSONL compliance audit export & priority rule support → [Unlock via Ko-fi](https://ko-fi.com/juanwar89) |
+| **Team Policy Pack (Early License)** | **$19 one-time** | Custom organization regex rulepack (`INTERNAL_ID`, custom auth headers), JSONL compliance audit export & priority rule support → [Unlock Instant ZIP ($19)](https://ko-fi.com/s/5e84bf0a22) |
 | **Custom Private MCP Bridge (72h)** | **$250 fixed scope** | Done-for-you private MCP server + MV3 extension tailored to your internal CRM, ERP, or SOC2/HIPAA portal with E2E tests → [Request Fixed-Scope Build](https://juanwar89.github.io/#contact) |
