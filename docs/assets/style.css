@@ -522,6 +522,13 @@ td code {
   margin: 0;
   font-size: 13.5px;
   color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.sec-card code,
+.fact-item code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .footer {
