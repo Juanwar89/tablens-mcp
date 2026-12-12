@@ -124,7 +124,7 @@ TOOLS_SPEC: list[dict[str, Any]] = [
     },
     {
         "name": "get_action_status",
-        "description": "Check whether a proposed tab action was approved, rejected, failed, or is still pending_approval.",
+        "description": "Check whether a proposed tab action was approved, rejected, cancelled, failed, or is still pending_approval. Optionally set wait_seconds (up to 30) to await a user decision without manual polling loops.",
         "annotations": {
             "title": "Check Queued Action Status",
             "readOnlyHint": True,
@@ -136,8 +136,63 @@ TOOLS_SPEC: list[dict[str, Any]] = [
             "type": "object",
             "properties": {
                 "action_id": {"type": "string", "description": "Identifier returned by request_tab_action"},
+                "wait_seconds": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 30,
+                    "description": "Optional seconds (0-30) to wait for a pending_approval action to be decided",
+                },
             },
             "required": ["action_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "cancel_tab_action",
+        "description": "Withdraw a queued pending_approval tab action before the user approves it. Idempotent if already cancelled; fails if the user already approved or rejected the action.",
+        "annotations": {
+            "title": "Cancel Pending Tab Action",
+            "readOnlyHint": False,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action_id": {"type": "string", "description": "Identifier returned by request_tab_action"},
+                "reason": {"type": "string", "description": "Optional explanation of why the queued action is being withdrawn"},
+            },
+            "required": ["action_id"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "list_tab_actions",
+        "description": "List recent tab actions (pending_approval, approved, rejected, cancelled, failed) ordered newest first, with optional tab_id, status, and limit filters.",
+        "annotations": {
+            "title": "List Tab Action History",
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "tab_id": {"type": "string", "description": "Optional filter by shared tab identifier"},
+                "status": {
+                    "type": "string",
+                    "enum": ["pending_approval", "approved", "rejected", "cancelled", "failed"],
+                    "description": "Optional filter by action lifecycle status",
+                },
+                "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "description": "Maximum number of actions to return (default 20)",
+                },
+            },
             "additionalProperties": False,
         },
     },
@@ -279,10 +334,40 @@ class TabLensMcpRouter:
 
         if name == "get_action_status":
             action_id = str(args.get("action_id") or "")
-            record = self.store.get_action(action_id)
+            raw_wait = args.get("wait_seconds", 0)
+            try:
+                wait_seconds = float(raw_wait) if raw_wait is not None else 0.0
+            except (TypeError, ValueError):
+                return self._text_result({"error": "wait_seconds must be a number between 0 and 30."}, is_error=True)
+            if wait_seconds < 0 or wait_seconds > 30:
+                return self._text_result({"error": "wait_seconds must be between 0 and 30."}, is_error=True)
+            record = self.store.wait_for_action(action_id, wait_seconds=wait_seconds)
             if record is None:
                 return self._text_result({"error": f"Unknown action_id '{action_id}'."}, is_error=True)
             return self._text_result({"action": record})
+
+        if name == "cancel_tab_action":
+            action_id = str(args.get("action_id") or "")
+            reason = str(args.get("reason") or "")
+            record, err = self.store.cancel_action(action_id, reason=reason)
+            if err is not None:
+                return self._text_result({"error": err}, is_error=True)
+            return self._text_result({"cancelled": True, "action": record})
+
+        if name == "list_tab_actions":
+            raw_limit = args.get("limit", 20)
+            try:
+                limit = int(raw_limit) if raw_limit is not None else 20
+            except (TypeError, ValueError):
+                return self._text_result({"error": "limit must be an integer between 1 and 100."}, is_error=True)
+            actions, err = self.store.list_actions(
+                tab_id=str(args.get("tab_id") or "") or None,
+                status=str(args.get("status") or "") or None,
+                limit=limit,
+            )
+            if err is not None:
+                return self._text_result({"error": err}, is_error=True)
+            return self._text_result({"actions": actions, "count": len(actions or [])})
 
         if name == "get_redaction_audit":
             return self._text_result({"redaction_audit": self.store.get_redaction_audit()})

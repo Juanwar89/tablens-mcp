@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -393,6 +394,8 @@ class TestTabLensMcp(unittest.TestCase):
                     "get_tab_screenshot",
                     "request_tab_action",
                     "get_action_status",
+                    "cancel_tab_action",
+                    "list_tab_actions",
                     "get_redaction_audit",
                 },
             )
@@ -402,7 +405,7 @@ class TestTabLensMcp(unittest.TestCase):
                 self.assertIn("readOnlyHint", ann)
                 self.assertIn("destructiveHint", ann)
                 self.assertFalse(ann["destructiveHint"])
-                if tool["name"] == "request_tab_action":
+                if tool["name"] in ("request_tab_action", "cancel_tab_action"):
                     self.assertFalse(ann["readOnlyHint"])
                 else:
                     self.assertTrue(ann["readOnlyHint"])
@@ -494,6 +497,106 @@ class TestTabLensMcp(unittest.TestCase):
             action_state = json.loads(status_call["result"]["content"][0]["text"])["action"]
             self.assertEqual(action_state["status"], "approved")
             self.assertEqual(action_state["result_message"], "Clicked #save-btn")
+
+            # Already-approved action cannot be cancelled
+            cannot_cancel = rpc(
+                9,
+                "tools/call",
+                {"name": "cancel_tab_action", "arguments": {"action_id": action_id, "reason": "Too late"}},
+            )
+            self.assertTrue(cannot_cancel["result"]["isError"])
+
+            # Queue a second action and cancel it idempotently
+            act2_call = rpc(
+                10,
+                "tools/call",
+                {
+                    "name": "request_tab_action",
+                    "arguments": {
+                        "tab_id": "77",
+                        "action": "focus",
+                        "selector": "#save-btn",
+                        "reason": "Focus before withdrawing",
+                    },
+                },
+            )
+            act2_id = json.loads(act2_call["result"]["content"][0]["text"])["action"]["action_id"]
+            cancel_call = rpc(
+                11,
+                "tools/call",
+                {"name": "cancel_tab_action", "arguments": {"action_id": act2_id, "reason": "Plan changed"}},
+            )
+            self.assertFalse(cancel_call["result"]["isError"])
+            cancel_data = json.loads(cancel_call["result"]["content"][0]["text"])
+            self.assertTrue(cancel_data["cancelled"])
+            self.assertEqual(cancel_data["action"]["status"], "cancelled")
+
+            # Idempotent second cancel succeeds and stale approval via HTTP bridge is refused (400)
+            cancel_again = rpc(12, "tools/call", {"name": "cancel_tab_action", "arguments": {"action_id": act2_id}})
+            self.assertFalse(cancel_again["result"]["isError"])
+            st_stale, _, _ = http_json(
+                "POST",
+                f"{base}/api/actions/{act2_id}/decision",
+                headers={"X-TabLens-Token": token},
+                body={"decision": "approved", "result_message": "Stale click"},
+            )
+            self.assertEqual(st_stale, 400)
+
+            # Queue a third action and verify get_action_status(wait_seconds=...) wakes immediately on decision
+            act3_call = rpc(
+                13,
+                "tools/call",
+                {
+                    "name": "request_tab_action",
+                    "arguments": {
+                        "tab_id": "77",
+                        "action": "scroll",
+                        "selector": "#save-btn",
+                        "reason": "Verify long-poll wake-up",
+                    },
+                },
+            )
+            act3_id = json.loads(act3_call["result"]["content"][0]["text"])["action"]["action_id"]
+
+            def approve_later() -> None:
+                time.sleep(0.15)
+                http_json(
+                    "POST",
+                    f"{base}/api/actions/{act3_id}/decision",
+                    headers={"X-TabLens-Token": token},
+                    body={"decision": "rejected", "result_message": "User declined"},
+                )
+
+            decider = threading.Thread(target=approve_later, daemon=True)
+            decider.start()
+            t0 = time.monotonic()
+            waited_call = rpc(
+                14,
+                "tools/call",
+                {"name": "get_action_status", "arguments": {"action_id": act3_id, "wait_seconds": 5}},
+            )
+            elapsed = time.monotonic() - t0
+            decider.join(timeout=2.0)
+            self.assertLess(elapsed, 3.0)
+            waited_state = json.loads(waited_call["result"]["content"][0]["text"])["action"]
+            self.assertEqual(waited_state["status"], "rejected")
+
+            # Verify list_tab_actions returns all 3 actions and filters cleanly by status
+            all_actions = json.loads(
+                rpc(15, "tools/call", {"name": "list_tab_actions", "arguments": {"tab_id": "77", "limit": 10}})["result"][
+                    "content"
+                ][0]["text"]
+            )
+            self.assertEqual(all_actions["count"], 3)
+            cancelled_only = json.loads(
+                rpc(
+                    16,
+                    "tools/call",
+                    {"name": "list_tab_actions", "arguments": {"tab_id": "77", "status": "cancelled"}},
+                )["result"]["content"][0]["text"]
+            )
+            self.assertEqual(cancelled_only["count"], 1)
+            self.assertEqual(cancelled_only["actions"][0]["action_id"], act2_id)
         finally:
             if proc.stdin:
                 proc.stdin.close()
@@ -632,10 +735,16 @@ class TestTabLensMcp(unittest.TestCase):
         index_html = (docs_dir / "index.html").read_text(encoding="utf-8")
         app_js = (docs_dir / "assets" / "app.js").read_text(encoding="utf-8")
 
-        self.assertEqual(re.findall(r"\bon[a-z]+\s*=", index_html, re.IGNORECASE), [])
-        self.assertEqual(re.findall(r"\sstyle\s*=", index_html, re.IGNORECASE), [])
-        self.assertIn("juanwar89.goatcounter.com/count", index_html)
-        self.assertIn("google-site-verification", index_html)
+        for html_name in (
+            "index.html",
+            "browser-mcp-security-benchmark.html",
+            "connect-claude-cursor-logged-in-chrome-mcp.html",
+        ):
+            page_html = (docs_dir / html_name).read_text(encoding="utf-8")
+            self.assertEqual(re.findall(r"\bon[a-z]+\s*=", page_html, re.IGNORECASE), [], f"Inline handler in {html_name}")
+            self.assertEqual(re.findall(r"\sstyle\s*=", page_html, re.IGNORECASE), [], f"Inline style in {html_name}")
+            self.assertIn("juanwar89.goatcounter.com/count", page_html, f"Missing GoatCounter in {html_name}")
+            self.assertIn("google-site-verification", page_html, f"Missing GSC meta in {html_name}")
 
         for bad in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write(", "eval(", "new Function("):
             self.assertNotIn(bad, app_js, f"Forbidden '{bad}' in docs/assets/app.js")

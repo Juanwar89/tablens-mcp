@@ -23,12 +23,12 @@
       <a class="brand" href="#top">
         <img src="assets/icon128.png" alt="TabLens MCP logo" width="28" height="28">
         <span>TabLens MCP</span>
-        <span class="version-pill">v0.3.2 · MIT</span>
+        <span class="version-pill">v0.3.3 · MIT</span>
       </a>
       <nav class="nav-links" aria-label="Primary navigation">
         <a href="#benchmark">Benchmark</a>
         <a href="#playground">Live Redactor</a>
-        <a href="#setup">1-Min Setup</a>
+        <a href="connect-claude-cursor-logged-in-chrome-mcp.html">Setup Guide</a>
         <a href="#pricing">Team &amp; Custom Builds</a>
         <a href="https://github.com/Juanwar89/tablens-mcp" target="_blank" rel="noopener noreferrer">★ GitHub</a>
       </nav>
@@ -51,7 +51,7 @@
       <div class="cta-row">
         <a class="btn btn-primary" href="https://chromewebstore.google.com/detail/lkonogpbkgjkbegiddmboffofhihhbgc" target="_blank" rel="noopener noreferrer">Install Chrome Extension (Web Store)</a>
         <a class="btn" href="https://github.com/Juanwar89/tablens-mcp" target="_blank" rel="noopener noreferrer">★ Star &amp; View Source on GitHub</a>
-        <a class="btn" href="https://github.com/Juanwar89/tablens-mcp/releases/latest" target="_blank" rel="noopener noreferrer">Offline ZIP (v0.3.2)</a>
+        <a class="btn" href="https://github.com/Juanwar89/tablens-mcp/releases/latest" target="_blank" rel="noopener noreferrer">Offline ZIP (v0.3.3)</a>
         <a class="btn" href="#playground">Test Live Leak Shield</a>
         <a class="btn" href="#pricing">Team &amp; Enterprise Builds</a>
       </div>
@@ -207,9 +207,9 @@
     </section>
 
     <section id="tools" class="panel">
-      <h2>4. All 8 Annotated MCP Tools</h2>
+      <h2>4. All 10 Annotated MCP Tools</h2>
       <p class="panel-lead">
-        Every tool publishes MCP 2025 <code>annotations</code> (<code>readOnlyHint</code>, <code>destructiveHint</code>, <code>openWorldHint</code>) over JSON-RPC 2.0 stdio.
+        Every tool publishes MCP 2025 <code>annotations</code> (<code>readOnlyHint</code>, <code>destructiveHint</code>, <code>idempotentHint</code>, <code>openWorldHint</code>) over JSON-RPC 2.0 stdio.
       </p>
       <div class="tools-table-wrap">
         <table>
@@ -254,7 +254,17 @@
             <tr>
               <td><code>get_action_status</code></td>
               <td><span class="badge-ro">readOnlyHint</span></td>
-              <td>Reports whether a queued action is <code>pending_approval</code>, <code>approved</code>, <code>rejected</code>, or <code>failed</code>.</td>
+              <td>Reports whether a queued action is <code>pending_approval</code>, <code>approved</code>, <code>rejected</code>, <code>cancelled</code>, or <code>failed</code> (supports <code>wait_seconds</code> long-poll up to 30s).</td>
+            </tr>
+            <tr>
+              <td><code>cancel_tab_action</code></td>
+              <td><span class="badge-gate">idempotentHint</span></td>
+              <td>Withdraws a queued <code>pending_approval</code> action before the user approves it; refuses to overwrite already-decided actions.</td>
+            </tr>
+            <tr>
+              <td><code>list_tab_actions</code></td>
+              <td><span class="badge-ro">readOnlyHint</span></td>
+              <td>Lists recent tab actions ordered newest-first with optional <code>tab_id</code>, <code>status</code>, and <code>limit</code> filters.</td>
             </tr>
             <tr>
               <td><code>get_redaction_audit</code></td>
@@ -277,7 +287,7 @@
           <div class="price-amount">$0 <span>/ forever (MIT)</span></div>
           <ul class="price-list">
             <li>Opt-in Chrome MV3 extension + Live Auto-Sync</li>
-            <li>All 8 annotated Python stdio MCP tools</li>
+            <li>All 10 annotated Python stdio MCP tools</li>
             <li>Built-in 10-category secret &amp; Luhn card redactor</li>
             <li>Optional C++20 native engine (287 MB/s)</li>
           </ul>
@@ -311,6 +321,8 @@
     <footer class="footer">
       <div>Built by <a href="https://juanwar89.github.io/" target="_blank" rel="noopener noreferrer">Juan Camilo Arias (Juanwar89)</a> · MIT License</div>
       <div>
+        <a href="connect-claude-cursor-logged-in-chrome-mcp.html">Setup Guide</a> ·
+        <a href="browser-mcp-security-benchmark.html">Security Benchmark</a> ·
         <a href="https://github.com/Juanwar89/tablens-mcp" target="_blank" rel="noopener noreferrer">GitHub</a> ·
         <a href="https://glama.ai/mcp/servers/Juanwar89/tablens-mcp" target="_blank" rel="noopener noreferrer">Glama Directory</a> ·
         <a href="https://juanwar89.github.io/#contact" target="_blank" rel="noopener noreferrer">Custom MCP Builds ($250)</a> ·

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tablens-mcp"
-version = "0.3.2"
+version = "0.3.3"
 description = "Opt-in Chrome MV3 + zero-dependency Python MCP server with linear-time secret redaction and human-approved DOM actions."
 readme = "README.md"
 license = {text = "MIT"}

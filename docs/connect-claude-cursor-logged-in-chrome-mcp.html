@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="google-site-verification" content="79R-HK0JteV3Uq7Zjup6ZbTaFUmhCIuaeZkP0Yfn9No">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://gc.zgo.at; style-src 'self'; img-src 'self' https://juanwar89.goatcounter.com data:; connect-src 'self' https://juanwar89.goatcounter.com; object-src 'none'; base-uri 'self';">
+  <title>Connect Claude Desktop, Claude Code &amp; Cursor to Logged-In Chrome Tabs via MCP (No Playwright Re-Logins)</title>
+  <meta name="description" content="Step-by-step 60-second guide to inspect authenticated Chrome tabs from Claude Desktop, Claude Code, Cursor, VS Code, Windsurf, or Antigravity using TabLens MCP without --remote-debugging-port or leaked API keys.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://juanwar89.github.io/tablens-mcp/connect-claude-cursor-logged-in-chrome-mcp.html">
+  <link rel="icon" type="image/png" href="assets/icon128.png">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Connect Claude, Cursor &amp; VS Code to Logged-In Chrome Tabs via MCP (Zero Cookie Exposure)">
+  <meta property="og:description" content="Skip headless Playwright 2FA loops and raw CDP ports. Pair an opt-in Chrome MV3 extension with a local zero-dependency Python/C++20 MCP bridge in 60 seconds.">
+  <meta property="og:url" content="https://juanwar89.github.io/tablens-mcp/connect-claude-cursor-logged-in-chrome-mcp.html">
+  <meta property="og:image" content="https://juanwar89.github.io/tablens-mcp/assets/screenshot_1_overview.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./">
+        <img src="assets/icon128.png" alt="TabLens MCP logo" width="28" height="28">
+        <span>TabLens MCP</span>
+        <span class="version-pill">Setup Guide · v0.3.3</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="./">Overview &amp; Live Playground</a>
+        <a href="browser-mcp-security-benchmark.html">Security Benchmark</a>
+        <a href="./#setup">Config Generator</a>
+        <a href="./#pricing">Team &amp; Custom Builds</a>
+        <a href="https://github.com/Juanwar89/tablens-mcp" target="_blank" rel="noopener noreferrer">★ GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <article class="hero">
+      <span class="hero-kicker">Step-by-Step Client Configuration · December 2026</span>
+      <h1>How to connect Claude Desktop, Claude Code, and Cursor to your logged-in Chrome tabs via MCP</h1>
+      <p class="hero-sub">
+        If you have ever tried debugging Google Analytics, Stripe, AWS Console, Search Console, or an internal SSO dashboard with Playwright MCP, you know the pain: headless Chromium opens a blank profile, hits 2FA, and floods your context with 50 KB of raw markup. Opening Chrome with <code>--remote-debugging-port</code> avoids re-login, but exposes every cookie and banking tab in your browser. Here is how to wire up <strong>TabLens MCP (v0.3.3, MIT)</strong> in 60 seconds with strict per-tab opt-in, local secret redaction, and human approval gates.
+      </p>
+
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://chromewebstore.google.com/detail/lkonogpbkgjkbegiddmboffofhihhbgc" target="_blank" rel="noopener noreferrer">1. Install Chrome Extension (Web Store)</a>
+        <a class="btn" href="./#setup">2. Generate Config JSON</a>
+        <a class="btn" href="https://github.com/Juanwar89/tablens-mcp" target="_blank" rel="noopener noreferrer">★ Star on GitHub (MIT)</a>
+      </div>
+    </article>
+
+    <section class="panel">
+      <h2>Step 1 — Install the Chrome MV3 Extension (Zero Cookie Permissions)</h2>
+      <p class="panel-lead">
+        Install <a href="https://chromewebstore.google.com/detail/lkonogpbkgjkbegiddmboffofhihhbgc" target="_blank" rel="noopener noreferrer">TabLens MCP Bridge from the Chrome Web Store</a> (or load the unpacked <code>extension/</code> folder from the <a href="https://github.com/Juanwar89/tablens-mcp/releases/latest" target="_blank" rel="noopener noreferrer">v0.3.3 GitHub Release ZIP</a>).
+      </p>
+      <div class="fact-strip">
+        <div class="fact-item">
+          <strong>Strict MV3 Manifest</strong>
+          <span>Requests only <code>activeTab</code>, <code>scripting</code>, <code>storage</code>, and <code>alarms</code>. Never reads cookies, browsing history, or unshared tabs.</span>
+        </div>
+        <div class="fact-item">
+          <strong>Local Loopback Only</strong>
+          <span>Communicates exclusively with <code>127.0.0.1:38471</code> authenticated by your personal <code>X-TabLens-Token</code> header.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Step 2 — Add TabLens MCP to Your Coding Agent</h2>
+      <p class="panel-lead">
+        TabLens ships with zero third-party Python dependencies (pure Python 3.10+ stdlib plus an optional 287 MB/s C++20 native redactor). Paste one of the configs below using a random local token, or use the <a href="./#setup">interactive config generator</a>.
+      </p>
+
+      <h3>Claude Desktop (<code>claude_desktop_config.json</code>) &amp; Cursor (<code>~/.cursor/mcp.json</code>)</h3>
+      <div class="code-block">
+        <pre>{
+  "mcpServers": {
+    "tablens": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/Juanwar89/tablens-mcp", "tablens-mcp"],
+      "env": {
+        "TABLENS_HOST": "127.0.0.1",
+        "TABLENS_PORT": "38471",
+        "TABLENS_TOKEN": "replace-with-your-random-secret-token"
+      }
+    }
+  }
+}</pre>
+      </div>
+
+      <h3>Claude Code CLI (1-line command)</h3>
+      <div class="code-block">
+        <pre>claude mcp add tablens -e TABLENS_HOST=127.0.0.1 -e TABLENS_PORT=38471 -e TABLENS_TOKEN=replace-with-your-random-secret-token -- uvx --from git+https://github.com/Juanwar89/tablens-mcp tablens-mcp</pre>
+      </div>
+
+      <h3>VS Code Copilot / Windsurf / Antigravity</h3>
+      <p class="panel-lead">
+        Prefer a persistent local CLI over <code>uvx</code>? Install once with <code>pip install git+https://github.com/Juanwar89/tablens-mcp</code> and set <code>"command": "tablens-mcp"</code> with the same three environment variables.
+      </p>
+    </section>
+
+    <section class="panel">
+      <h2>Step 3 — Pair &amp; Share Your First Logged-In Tab</h2>
+      <div class="security-grid">
+        <div class="sec-card">
+          <h3>1. Enter Port &amp; Token</h3>
+          <p>Open the TabLens popup in Chrome, enter port <code>38471</code> and the exact <code>TABLENS_TOKEN</code> from your MCP config, then click <strong>Save &amp; Test</strong>.</p>
+        </div>
+        <div class="sec-card">
+          <h3>2. Click Share (or Live Auto-Sync)</h3>
+          <p>Switch to the authenticated tab you want your AI agent to inspect (e.g., localhost dev app, Vercel logs, or Google Analytics) and click <strong>Share Full Page</strong> or enable <strong>Live Auto-Sync</strong>.</p>
+        </div>
+        <div class="sec-card">
+          <h3>3. Inspect with 96.7% Fewer Tokens</h3>
+          <p>Ask Claude or Cursor: <em>"Call <code>list_shared_tabs</code> and <code>get_tab_dom</code> to check why this form is throwing console errors."</em> Secrets, JWTs, API keys, and card numbers are scrubbed locally before the model sees them.</p>
+        </div>
+        <div class="sec-card">
+          <h3>4. Safe Action Queue + Long-Poll</h3>
+          <p>In <strong>v0.3.3</strong>, agents can queue actions via <code>request_tab_action</code>, wait cleanly for your click via <code>get_action_status(wait_seconds=20)</code>, withdraw stale proposals via <code>cancel_tab_action</code>, and review history via <code>list_tab_actions</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Troubleshooting &amp; Enterprise Compliance Options</h2>
+      <div class="tools-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Question / Symptom</th>
+              <th>Cause &amp; Fix</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Extension says bridge offline</strong></td>
+              <td>Make sure your MCP client (Claude/Cursor/Antigravity) has started the <code>tablens</code> server, and confirm the port (<code>38471</code>) and <code>TABLENS_TOKEN</code> match in both places.</td>
+            </tr>
+            <tr>
+              <td><strong>Cannot share <code>chrome://</code> or Chrome Web Store</strong></td>
+              <td>Chrome blocks content-script injection on internal browser pages and the Web Store gallery by design. TabLens works on any normal <code>http://</code>, <code>https://</code>, or <code>localhost</code> tab.</td>
+            </tr>
+            <tr>
+              <td><strong>Need custom company regex rules or SOC2/HIPAA JSONL audit logs?</strong></td>
+              <td>Pass <code>TABLENS_POLICY_FILE</code> and <code>TABLENS_AUDIT_LOG</code> to enforce custom organization secret patterns and export append-only compliance audit logs. Ready-to-deploy SOC2/HIPAA/Fintech templates ship in the <a href="https://ko-fi.com/s/5e84bf0a22" target="_blank" rel="noopener noreferrer">Team Policy Pack ($19 one-time)</a>.</td>
+            </tr>
+            <tr>
+              <td><strong>Need a custom private MCP bridge for your internal CRM/ERP?</strong></td>
+              <td>Fixed-scope 72-hour engineering build with custom redaction rules and Headless Chromium E2E tests → <a href="https://juanwar89.github.io/#contact" target="_blank" rel="noopener noreferrer">Request Custom Build ($250)</a>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://chromewebstore.google.com/detail/lkonogpbkgjkbegiddmboffofhihhbgc" target="_blank" rel="noopener noreferrer">Install TabLens Chrome Extension</a>
+        <a class="btn" href="https://ko-fi.com/s/5e84bf0a22" target="_blank" rel="noopener noreferrer">Unlock Team Policy Pack ($19)</a>
+        <a class="btn" href="browser-mcp-security-benchmark.html">Read Security Benchmark (-96.7% Tokens)</a>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div>Written by <a href="https://juanwar89.github.io/" target="_blank" rel="noopener noreferrer">Juan Camilo Arias (Juanwar89)</a> · MIT License</div>
+      <div>
+        <a href="./">TabLens Home</a> ·
+        <a href="browser-mcp-security-benchmark.html">Benchmark</a> ·
+        <a href="https://github.com/Juanwar89/tablens-mcp" target="_blank" rel="noopener noreferrer">GitHub Repo</a> ·
+        <a href="https://glama.ai/mcp/servers/Juanwar89/tablens-mcp" target="_blank" rel="noopener noreferrer">Glama Grade A</a>
+      </div>
+    </footer>
+  </main>
+
+  <script data-goatcounter="https://juanwar89.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

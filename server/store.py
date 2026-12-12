@@ -16,6 +16,7 @@ from .redactor import CATEGORIES, empty_counts, merge_counts, redact_text
 
 ALLOWED_ACTIONS = frozenset({"click", "fill", "scroll", "focus"})
 ALLOWED_DECISIONS = frozenset({"approved", "rejected", "failed"})
+ALLOWED_ACTION_STATUSES = frozenset({"pending_approval", "approved", "rejected", "cancelled", "failed"})
 MAX_CONSOLE_LOGS = 200
 MAX_NETWORK_ERRORS = 100
 MAX_SCREENSHOT_B64_LEN = 5_600_000
@@ -37,6 +38,7 @@ _SENSITIVE_SELECTOR_HINTS = (
 class TabLensStore:
     def __init__(self, audit_log_path: str | Path | None = None) -> None:
         self._lock = threading.RLock()
+        self._action_cond = threading.Condition(self._lock)
         self._tabs: dict[str, dict[str, Any]] = {}
         self._actions: dict[str, dict[str, Any]] = {}
         self._redaction_audit: dict[str, int] = empty_counts()
@@ -194,19 +196,78 @@ class TabLensStore:
         dec = str(decision or "").strip().lower()
         if dec not in ALLOWED_DECISIONS:
             return None
-        with self._lock:
+        with self._action_cond:
             record = self._actions.get(str(action_id))
-            if record is None:
+            if record is None or record["status"] != "pending_approval":
                 return None
             record["status"] = dec
             record["decided_at"] = time.time()
             record["result_message"] = str(result_message or "")[:500]
+            self._action_cond.notify_all()
             return dict(record)
+
+    def cancel_action(self, action_id: str, reason: str = "") -> tuple[dict[str, Any] | None, str | None]:
+        with self._action_cond:
+            record = self._actions.get(str(action_id))
+            if record is None:
+                return None, f"Unknown action_id '{action_id}'."
+            if record["status"] == "cancelled":
+                return dict(record), None
+            if record["status"] != "pending_approval":
+                return None, f"Action '{action_id}' is already '{record['status']}' and cannot be cancelled."
+            record["status"] = "cancelled"
+            record["decided_at"] = time.time()
+            why = str(reason or "").strip() or "Cancelled by MCP client"
+            record["result_message"] = why[:500]
+            self._action_cond.notify_all()
+            return dict(record), None
+
+    def list_actions(
+        self,
+        *,
+        tab_id: str | None = None,
+        status: str | None = None,
+        limit: int = 20,
+    ) -> tuple[list[dict[str, Any]] | None, str | None]:
+        status_clean = str(status or "").strip().lower()
+        if status_clean and status_clean not in ALLOWED_ACTION_STATUSES:
+            return None, f"Unsupported status '{status}'. Allowed: {sorted(ALLOWED_ACTION_STATUSES)}"
+        tab_clean = str(tab_id or "").strip()
+        capped_limit = max(1, min(100, int(limit or 20)))
+        with self._lock:
+            items = []
+            for record in self._actions.values():
+                if tab_clean and record["tab_id"] != tab_clean:
+                    continue
+                if status_clean and record["status"] != status_clean:
+                    continue
+                items.append(dict(record))
+            items.sort(key=lambda item: item["created_at"], reverse=True)
+            return items[:capped_limit], None
 
     def get_action(self, action_id: str) -> dict[str, Any] | None:
         with self._lock:
             record = self._actions.get(str(action_id))
             return dict(record) if record is not None else None
+
+    def wait_for_action(self, action_id: str, wait_seconds: float = 0.0) -> dict[str, Any] | None:
+        timeout = max(0.0, min(30.0, float(wait_seconds or 0.0)))
+        if timeout <= 0.0:
+            return self.get_action(action_id)
+        deadline = time.monotonic() + timeout
+        with self._action_cond:
+            record = self._actions.get(str(action_id))
+            if record is None:
+                return None
+            while record["status"] == "pending_approval":
+                remaining = deadline - time.monotonic()
+                if remaining <= 0.0:
+                    break
+                self._action_cond.wait(timeout=remaining)
+                record = self._actions.get(str(action_id))
+                if record is None:
+                    return None
+            return dict(record)
 
     def get_redaction_audit(self) -> dict[str, int]:
         with self._lock:

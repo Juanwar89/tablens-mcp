@@ -12,7 +12,8 @@
 
 - **1-Click Chrome Extension (Chrome Web Store):** https://chromewebstore.google.com/detail/lkonogpbkgjkbegiddmboffofhihhbgc
 - **Interactive Playground & 1-Click Config Generator:** https://juanwar89.github.io/tablens-mcp/
-- **Offline ZIP / Source Releases (`v0.3.2`):** https://github.com/Juanwar89/tablens-mcp/releases/latest
+- **Client Setup Guide (Claude Desktop, Claude Code, Cursor, VS Code, Windsurf):** https://juanwar89.github.io/tablens-mcp/connect-claude-cursor-logged-in-chrome-mcp.html
+- **Offline ZIP / Source Releases (`v0.3.3`):** https://github.com/Juanwar89/tablens-mcp/releases/latest
 
 ![TabLens MCP Live Secret Redaction & Human Action Gate](store_assets/demo_redaction_live.gif)
 
@@ -64,7 +65,7 @@ See [examples/antigravity_mcp_config.json](examples/antigravity_mcp_config.json)
 
 ### 2. Pair the Chrome MV3 Extension
 1. **Recommended (1-click):** Install **[TabLens MCP Bridge from the Chrome Web Store](https://chromewebstore.google.com/detail/lkonogpbkgjkbegiddmboffofhihhbgc)**.
-   - *Offline / Developer Mode alternative:* Download `tablens-mcp-v0.3.2.zip` from [Releases](https://github.com/Juanwar89/tablens-mcp/releases/latest) (or use `extension/` from this repo), open `chrome://extensions` → enable **Developer mode** → **Load unpacked** → select `extension/`.
+   - *Offline / Developer Mode alternative:* Download `tablens-mcp-v0.3.3.zip` from [Releases](https://github.com/Juanwar89/tablens-mcp/releases/latest) (or use `extension/` from this repo), open `chrome://extensions` → enable **Developer mode** → **Load unpacked** → select `extension/`.
 2. Open the **TabLens MCP** popup, enter port `38471` and your matching `TABLENS_TOKEN`, click **Save & Test**, then click **Share Full Page** or **Enable Live Auto-Sync** (`LIVE` badge) on the tab you want your AI agent to see.
 
 ---
@@ -90,7 +91,9 @@ See [examples/antigravity_mcp_config.json](examples/antigravity_mcp_config.json)
 | `get_tab_console_errors` | `readOnlyHint: true` | Captured console errors/warnings with scrubbed secrets |
 | `get_tab_screenshot` | `readOnlyHint: true` | Direct MCP multimodal image block (viewport or 5-screen stitched full page) |
 | `request_tab_action` | `destructiveHint: false` (human gate) | Queue `click`, `fill`, `scroll`, or `focus` into `pending_approval` |
-| `get_action_status` | `readOnlyHint: true` | Check `pending_approval`, `approved`, `rejected`, or `failed` result |
+| `get_action_status` | `readOnlyHint: true` | Check `pending_approval`, `approved`, `rejected`, `cancelled`, or `failed` (supports `wait_seconds` long-poll up to 30s) |
+| `cancel_tab_action` | `idempotentHint: true` | Withdraw a `pending_approval` action before the user approves it |
+| `list_tab_actions` | `readOnlyHint: true` | Inspect recent action history filtered by `tab_id`, `status`, and `limit` |
 | `get_redaction_audit` | `readOnlyHint: true` | Cumulative count of automatically scrubbed secrets by category |
 
 ---
@@ -120,7 +123,7 @@ TabLens MCP is indexed on the [Glama MCP Server Directory](https://glama.ai/mcp/
 [![TabLens MCP Glama Badge](https://glama.ai/mcp/servers/Juanwar89/tablens-mcp/badge)](https://glama.ai/mcp/servers/Juanwar89/tablens-mcp)
 
 Visit the [TabLens MCP Glama listing](https://glama.ai/mcp/servers/Juanwar89/tablens-mcp) to:
-- browse the server's 8 annotated MCP tools and check its quality score
+- browse the server's 10 annotated MCP tools and check its quality score
 - test the server online using [MCP Inspector](https://glama.ai/mcp/inspector)
 
 ---
@@ -129,6 +132,6 @@ Visit the [TabLens MCP Glama listing](https://glama.ai/mcp/servers/Juanwar89/tab
 
 | Tier | Price | What You Get |
 | :--- | :--- | :--- |
-| **Individual Open Source** | **Free (MIT)** | Full Chrome MV3 extension, 8 MCP tools, Live Auto-Sync, Multi-Tab Watch, Python & C++20 redactor. |
+| **Individual Open Source** | **Free (MIT)** | Full Chrome MV3 extension, 10 MCP tools, Live Auto-Sync, Multi-Tab Watch, Python & C++20 redactor. |
 | **Team Policy Pack (Early License)** | **$19 one-time** | Custom organization regex rulepack (`INTERNAL_ID`, custom auth headers), JSONL compliance audit export & priority rule support → [Unlock Instant ZIP ($19)](https://ko-fi.com/s/5e84bf0a22) |
 | **Custom Private MCP Bridge (72h)** | **$250 fixed scope** | Done-for-you private MCP server + MV3 extension tailored to your internal CRM, ERP, or SOC2/HIPAA portal with E2E tests → [Request Fixed-Scope Build](https://juanwar89.github.io/#contact) |

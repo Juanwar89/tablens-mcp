@@ -4,9 +4,10 @@
 
 - Chrome Web Store (1-Click Extension Install): https://chromewebstore.google.com/detail/lkonogpbkgjkbegiddmboffofhihhbgc
 - Live Docs, Config Generator & Interactive Redaction Demo: https://juanwar89.github.io/tablens-mcp/
+- Setup Guide (Claude Desktop, Claude Code, Cursor, VS Code, Windsurf, Antigravity): https://juanwar89.github.io/tablens-mcp/connect-claude-cursor-logged-in-chrome-mcp.html
 - Security & Context Token Benchmark (96.7% fewer tokens, 287 MB/s C++20 redaction): https://juanwar89.github.io/tablens-mcp/browser-mcp-security-benchmark.html
 - Glama MCP Directory Listing: https://glama.ai/mcp/servers/Juanwar89/tablens-mcp
-- GitHub Repository & Releases: https://github.com/Juanwar89/tablens-mcp
+- GitHub Repository & Releases (`v0.3.3`, 10 MCP tools): https://github.com/Juanwar89/tablens-mcp
 - 1-Command Run: `uvx --from git+https://github.com/Juanwar89/tablens-mcp tablens-mcp`
 - Custom MCP & Automation Engineering: https://juanwar89.github.io/
 
