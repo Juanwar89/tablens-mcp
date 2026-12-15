@@ -664,3 +664,25 @@ td code {
   margin-top: 8px;
 }
 
+.is-hidden {
+  display: none !important;
+}
+
+.post-value-bar {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-alt);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.post-value-bar a {
+  font-weight: 600;
+}
+

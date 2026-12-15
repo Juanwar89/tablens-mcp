@@ -280,16 +280,23 @@
     if (copyConfigBtn) {
       copyConfigBtn.addEventListener("click", () => {
         copyText(outputPre.textContent || "", copyStatusEl, "Config JSON copied to clipboard.");
+        showPostValueBar();
       });
     }
 
     if (copyInstallBtn && quickCmdEl) {
       copyInstallBtn.addEventListener("click", () => {
         copyText(quickCmdEl.textContent || "", copyStatusEl, "Command copied.");
+        showPostValueBar();
       });
     }
 
     renderConfig();
+  }
+
+  function showPostValueBar() {
+    const bar = document.getElementById("post-value-bar");
+    if (bar) bar.classList.remove("is-hidden");
   }
 
   function initRedactionPlayground() {
@@ -376,7 +383,10 @@
     }
 
     inputEl.value = SAMPLE_PAYLOAD;
-    inputEl.addEventListener("input", runPlayground);
+    inputEl.addEventListener("input", () => {
+      runPlayground();
+      showPostValueBar();
+    });
 
     if (sampleBtn) {
       sampleBtn.addEventListener("click", () => {
