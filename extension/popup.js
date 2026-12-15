@@ -2,17 +2,36 @@
   'use strict';
 
   const CROSS_SITE_ORIGINS = ['https://*/*', 'http://*/*'];
+  const REPO_GIT_URL = 'git+https://github.com/Juanwar89/tablens-mcp';
 
   const I18N = {
     es: {
       subtitle: 'Opt-in • Redacción Local de Secretos',
+      setupBtn: 'Config',
       bridgeConfigTitle: 'Puente MCP Local (127.0.0.1)',
       statusChecking: 'Comprobando...',
       statusConnected: 'Conectado',
-      statusOffline: 'Sin conexión / Token inválido',
+      statusNotRunning: 'Puente apagado',
+      statusTokenMismatch: 'Token no coincide',
+      statusOffline: 'Sin conexión',
       portLabel: 'Puerto',
       tokenLabel: 'Token de enlace',
+      showTokenBtn: 'Ver',
+      hideTokenBtn: 'Ocultar',
+      newTokenBtn: 'Nuevo',
+      copyMcpBtn: 'Copiar Config MCP',
+      copiedMcpBtn: '¡Copiado!',
       saveConnectBtn: 'Guardar y Probar',
+      quickStartTitle: 'Conexión en 15 segundos',
+      quickStep1: 'Pulsa "Copiar Config MCP" arriba (tu token local ya está listo).',
+      quickStep2: 'Pégalo en la config MCP de tu IA y reiníciala (uvx arranca el puente).',
+      quickStep3: 'Pulsa "Guardar y Probar" — cuando salga verde, comparte cualquier pestaña.',
+      pathHintMcpServers: 'Pega en claude_desktop_config.json, ~/.cursor/mcp.json o mcp_config.json.',
+      pathHintClaudeCli: 'Ejecuta este comando de 1 línea en tu terminal para Claude Code.',
+      pathHintVscode: 'Pega en .vscode/mcp.json en tu workspace de VS Code.',
+      copiedFeedback: 'Config copiada con tu puerto y token. Pégala en tu cliente IA y reinícialo.',
+      copyFailedFeedback: 'No se pudo copiar automáticamente; revisa permisos del portapapeles.',
+      tokenGeneratedFeedback: 'Nuevo token generado y guardado. Pulsa "Copiar Config MCP" para actualizar tu cliente IA.',
       shareSectionTitle: 'Compartir con IA (Opt-in)',
       shareNowBtn: 'Captura Completa',
       stopShareBtn: 'Dejar de Compartir',
@@ -40,21 +59,40 @@
       livePermissionDenied: 'Permiso rechazado; usa "Captura Completa" manualmente.',
       liveUnsupportedUrl: 'Abre primero una página http:// o https://.',
       stopSuccess: 'Pestaña eliminada de la memoria del puente.',
-      tokenRequired: 'Ingresa primero el TABLENS_TOKEN.',
+      tokenRequired: 'Genera o ingresa primero un TABLENS_TOKEN.',
       actionExecuted: 'Acción aprobada y ejecutada: ',
       actionRejected: 'Acción rechazada por el usuario.',
       actionFailed: 'No se pudo ejecutar en la página: ',
+      setupGuideLink: 'Guía rápida',
       supportLink: 'Apoyar'
     },
     en: {
       subtitle: 'Opt-in • Local Secret Redaction',
+      setupBtn: 'Setup',
       bridgeConfigTitle: 'Local MCP Bridge (127.0.0.1)',
       statusChecking: 'Checking...',
       statusConnected: 'Connected',
-      statusOffline: 'Offline / Invalid token',
+      statusNotRunning: 'Bridge not running',
+      statusTokenMismatch: 'Token mismatch',
+      statusOffline: 'Offline',
       portLabel: 'Port',
       tokenLabel: 'Pairing token',
+      showTokenBtn: 'Show',
+      hideTokenBtn: 'Hide',
+      newTokenBtn: 'New',
+      copyMcpBtn: 'Copy MCP Config',
+      copiedMcpBtn: 'Copied!',
       saveConnectBtn: 'Save & Test',
+      quickStartTitle: '15-Second First Setup',
+      quickStep1: 'Click "Copy MCP Config" above (your local token is auto-generated).',
+      quickStep2: 'Paste into your AI client MCP config & restart it (uvx launches the bridge).',
+      quickStep3: 'Click "Save & Test" — once green, share any tab below.',
+      pathHintMcpServers: 'Paste into claude_desktop_config.json, ~/.cursor/mcp.json, or mcp_config.json.',
+      pathHintClaudeCli: 'Run this 1-line command in your terminal for Claude Code.',
+      pathHintVscode: 'Paste into .vscode/mcp.json in your VS Code workspace.',
+      copiedFeedback: 'Config copied with your port & token. Paste into your AI client and restart it.',
+      copyFailedFeedback: 'Clipboard write blocked; please copy manually after clicking Show.',
+      tokenGeneratedFeedback: 'Fresh token generated & saved. Click "Copy MCP Config" to update your AI client.',
       shareSectionTitle: 'Share with AI (Opt-in)',
       shareNowBtn: 'Full-Page Capture',
       stopShareBtn: 'Stop Sharing',
@@ -82,28 +120,89 @@
       livePermissionDenied: 'Permission declined; use manual "Full-Page Capture" instead.',
       liveUnsupportedUrl: 'Open an http:// or https:// page first.',
       stopSuccess: 'Tab purged from bridge memory.',
-      tokenRequired: 'Please enter your TABLENS_TOKEN first.',
+      tokenRequired: 'Please generate or enter your TABLENS_TOKEN first.',
       actionExecuted: 'Action approved and executed: ',
       actionRejected: 'Action rejected by user.',
       actionFailed: 'Execution failed on page: ',
+      setupGuideLink: 'Setup Guide',
       supportLink: 'Support'
     }
   };
 
+  function hasChromeStorage() {
+    return typeof chrome !== 'undefined' && Boolean(chrome.storage && chrome.storage.local);
+  }
+
+  function hasChromeRuntime() {
+    return typeof chrome !== 'undefined' && Boolean(chrome.runtime && chrome.runtime.sendMessage);
+  }
+
+  function hasChromeTabs() {
+    return typeof chrome !== 'undefined' && Boolean(chrome.tabs && chrome.tabs.query);
+  }
+
+  function detectDefaultLang() {
+    try {
+      const uiLang = (typeof chrome !== 'undefined' && chrome.i18n && typeof chrome.i18n.getUILanguage === 'function')
+        ? chrome.i18n.getUILanguage()
+        : (typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en');
+      return /^es\b/i.test(String(uiLang || '')) ? 'es' : 'en';
+    } catch (_err) {
+      return 'en';
+    }
+  }
+
+  function generatePairingToken() {
+    const bytes = new Uint8Array(12);
+    crypto.getRandomValues(bytes);
+    let hex = '';
+    for (let i = 0; i < bytes.length; i++) {
+      hex += bytes[i].toString(16).padStart(2, '0');
+    }
+    return 'tl_' + hex;
+  }
+
+  function storageGet(keys) {
+    if (!hasChromeStorage()) {
+      return Promise.resolve({});
+    }
+    return chrome.storage.local.get(keys);
+  }
+
+  function storageSet(obj) {
+    if (!hasChromeStorage()) {
+      return Promise.resolve();
+    }
+    return chrome.storage.local.set(obj);
+  }
+
   const state = {
-    lang: 'es',
+    lang: detectDefaultLang(),
     port: 38471,
     token: '',
+    client: 'mcpServers',
+    tokenVisible: false,
+    connected: false,
+    setupOverride: null,
     isLive: false,
     liveTabs: []
   };
 
+  let copyResetTimer = null;
+
   const els = {
+    btnToggleSetup: document.getElementById('btnToggleSetup'),
     btnLang: document.getElementById('btnLang'),
     bridgeBadge: document.getElementById('bridgeBadge'),
     inpPort: document.getElementById('inpPort'),
     inpToken: document.getElementById('inpToken'),
+    btnToggleToken: document.getElementById('btnToggleToken'),
+    btnGenToken: document.getElementById('btnGenToken'),
+    btnCopyMcpConfig: document.getElementById('btnCopyMcpConfig'),
     btnSaveConfig: document.getElementById('btnSaveConfig'),
+    quickStartBox: document.getElementById('quickStartBox'),
+    selClient: document.getElementById('selClient'),
+    setupFeedback: document.getElementById('setupFeedback'),
     btnShareTab: document.getElementById('btnShareTab'),
     btnStopTab: document.getElementById('btnStopTab'),
     btnToggleLive: document.getElementById('btnToggleLive'),
@@ -119,8 +218,141 @@
   };
 
   function tr(key) {
-    const dict = I18N[state.lang] || I18N.es;
-    return dict[key] || I18N.es[key] || key;
+    const dict = I18N[state.lang] || I18N.en;
+    return dict[key] || I18N.en[key] || key;
+  }
+
+  function clientPathHintKey() {
+    if (state.client === 'claude_cli') return 'pathHintClaudeCli';
+    if (state.client === 'vscode') return 'pathHintVscode';
+    return 'pathHintMcpServers';
+  }
+
+  function updateSetupVisibility() {
+    if (!els.quickStartBox) return;
+    const shouldShow = state.setupOverride === null ? !state.connected : state.setupOverride;
+    els.quickStartBox.classList.toggle('is-hidden', !shouldShow);
+  }
+
+  function updateTokenVisibilityUI() {
+    if (els.inpToken) {
+      els.inpToken.type = state.tokenVisible ? 'text' : 'password';
+    }
+    if (els.btnToggleToken) {
+      els.btnToggleToken.textContent = state.tokenVisible ? tr('hideTokenBtn') : tr('showTokenBtn');
+    }
+  }
+
+  function buildMcpSnippet() {
+    const portStr = String(state.port);
+    const tokStr = String(state.token);
+    if (state.client === 'claude_cli') {
+      return (
+        'claude mcp add tablens -e TABLENS_HOST=127.0.0.1 -e TABLENS_PORT=' +
+        portStr +
+        ' -e TABLENS_TOKEN=' +
+        tokStr +
+        ' -- uvx --from ' +
+        REPO_GIT_URL +
+        ' tablens-mcp'
+      );
+    }
+    if (state.client === 'vscode') {
+      return JSON.stringify(
+        {
+          servers: {
+            tablens: {
+              type: 'stdio',
+              command: 'uvx',
+              args: ['--from', REPO_GIT_URL, 'tablens-mcp'],
+              env: {
+                TABLENS_HOST: '127.0.0.1',
+                TABLENS_PORT: portStr,
+                TABLENS_TOKEN: tokStr
+              }
+            }
+          }
+        },
+        null,
+        2
+      );
+    }
+    return JSON.stringify(
+      {
+        mcpServers: {
+          tablens: {
+            command: 'uvx',
+            args: ['--from', REPO_GIT_URL, 'tablens-mcp'],
+            env: {
+              TABLENS_HOST: '127.0.0.1',
+              TABLENS_PORT: portStr,
+              TABLENS_TOKEN: tokStr
+            }
+          }
+        }
+      },
+      null,
+      2
+    );
+  }
+
+  async function writeClipboardText(text) {
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', 'readonly');
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = typeof document.execCommand === 'function' ? document.execCommand('copy') : false;
+    document.body.removeChild(ta);
+    if (!ok) {
+      throw new Error('Clipboard unavailable');
+    }
+    return true;
+  }
+
+  async function copyMcpConfig() {
+    state.port = Math.max(1024, Math.min(65535, Number(els.inpPort.value) || 38471));
+    let currentTok = String(els.inpToken.value || '').trim();
+    if (!currentTok) {
+      currentTok = generatePairingToken();
+      els.inpToken.value = currentTok;
+    }
+    state.token = currentTok;
+    state.client = els.selClient ? String(els.selClient.value || 'mcpServers') : 'mcpServers';
+    await storageSet({
+      tablensPort: state.port,
+      tablensToken: state.token,
+      tablensClient: state.client
+    }).catch(function () {});
+
+    const snippet = buildMcpSnippet();
+    try {
+      await writeClipboardText(snippet);
+      if (els.btnCopyMcpConfig) {
+        els.btnCopyMcpConfig.classList.add('is-copied');
+        els.btnCopyMcpConfig.textContent = tr('copiedMcpBtn');
+      }
+      if (els.setupFeedback) {
+        els.setupFeedback.textContent = tr('copiedFeedback');
+      }
+      if (copyResetTimer) {
+        clearTimeout(copyResetTimer);
+      }
+      copyResetTimer = setTimeout(function () {
+        if (els.btnCopyMcpConfig) {
+          els.btnCopyMcpConfig.classList.remove('is-copied');
+          els.btnCopyMcpConfig.textContent = tr('copyMcpBtn');
+        }
+      }, 2200);
+    } catch (_err) {
+      if (els.setupFeedback) {
+        els.setupFeedback.textContent = tr('copyFailedFeedback');
+      }
+    }
   }
 
   function updateLiveUI() {
@@ -152,6 +384,7 @@
       btnX.className = 'btn-x';
       btnX.textContent = '×';
       btnX.addEventListener('click', function () {
+        if (!hasChromeRuntime()) return;
         chrome.runtime.sendMessage({ type: 'TL_STOP_LIVE', tabId: item.id, purgeBridge: true })
           .then(function () { return testConnectionAndRefresh(); })
           .catch(function () {});
@@ -173,6 +406,10 @@
         nodes[i].textContent = tr(k);
       }
     }
+    if (els.setupFeedback && !els.btnCopyMcpConfig.classList.contains('is-copied')) {
+      els.setupFeedback.textContent = tr(clientPathHintKey());
+    }
+    updateTokenVisibilityUI();
     updateLiveUI();
   }
 
@@ -199,12 +436,17 @@
     });
     const data = await resp.json().catch(function () { return {}; });
     if (!resp.ok) {
-      throw new Error(data.error || ('HTTP ' + resp.status));
+      const err = new Error(data.error || ('HTTP ' + resp.status));
+      err.httpStatus = resp.status;
+      throw err;
     }
     return data;
   }
 
   async function getActiveTab() {
+    if (!hasChromeTabs()) {
+      throw new Error('No active browser tab found.');
+    }
     const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tabs || tabs.length === 0) {
       throw new Error('No active browser tab found.');
@@ -212,15 +454,29 @@
     return tabs[0];
   }
 
-  function setStatusBadge(ok, extra) {
-    els.bridgeBadge.classList.toggle('ok', ok);
-    els.bridgeBadge.classList.toggle('err', !ok);
-    els.bridgeBadge.textContent = ok
-      ? (tr('statusConnected') + (extra ? ' (' + extra + ')' : ''))
-      : tr('statusOffline');
+  function setStatusBadge(mode, extra) {
+    els.bridgeBadge.classList.remove('ok', 'warn', 'err');
+    if (mode === 'ok') {
+      els.bridgeBadge.classList.add('ok');
+      els.bridgeBadge.textContent = tr('statusConnected') + (extra ? ' (' + extra + ')' : '');
+      return;
+    }
+    if (mode === 'err') {
+      els.bridgeBadge.classList.add('err');
+      els.bridgeBadge.textContent = tr('statusTokenMismatch');
+      return;
+    }
+    els.bridgeBadge.classList.add('warn');
+    els.bridgeBadge.textContent = mode === 'warn' ? tr('statusNotRunning') : tr('statusOffline');
   }
 
   async function refreshLiveState() {
+    if (!hasChromeTabs() || !hasChromeRuntime()) {
+      state.isLive = false;
+      state.liveTabs = [];
+      updateLiveUI();
+      return;
+    }
     try {
       const tab = await getActiveTab();
       const res = await chrome.runtime.sendMessage({ type: 'TL_GET_LIVE_STATE', tabId: tab.id });
@@ -236,16 +492,31 @@
   async function testConnectionAndRefresh() {
     await refreshLiveState();
     if (!state.token) {
-      setStatusBadge(false);
+      state.connected = false;
+      setStatusBadge('warn');
+      updateSetupVisibility();
       renderActions([]);
       return;
     }
     try {
       const health = await apiFetch('/health');
-      setStatusBadge(true, String(health.tabs || 0) + ' tabs');
+      const wasConnected = state.connected;
+      state.connected = true;
+      if (!wasConnected) {
+        state.setupOverride = null;
+      }
+      setStatusBadge('ok', String(health.tabs || 0) + ' tabs');
+      updateSetupVisibility();
       await refreshPendingActions();
-    } catch (_err) {
-      setStatusBadge(false);
+    } catch (err) {
+      state.connected = false;
+      if (err && (err.httpStatus === 401 || err.httpStatus === 403)) {
+        setStatusBadge('err');
+      } else {
+        setStatusBadge('warn');
+      }
+      updateSetupVisibility();
+      renderActions([]);
     }
   }
 
@@ -673,33 +944,86 @@
   }
 
   async function loadConfig() {
-    const saved = await chrome.storage.local.get(['tablensPort', 'tablensToken', 'tablensLang']);
+    const saved = await storageGet(['tablensPort', 'tablensToken', 'tablensLang', 'tablensClient']);
     if (saved.tablensPort) {
       state.port = Number(saved.tablensPort) || 38471;
     }
-    if (saved.tablensToken) {
-      state.token = String(saved.tablensToken);
+    if (saved.tablensToken && String(saved.tablensToken).trim()) {
+      state.token = String(saved.tablensToken).trim();
+    } else {
+      state.token = generatePairingToken();
+      await storageSet({ tablensPort: state.port, tablensToken: state.token }).catch(function () {});
     }
     if (saved.tablensLang === 'en' || saved.tablensLang === 'es') {
       state.lang = saved.tablensLang;
+    } else {
+      state.lang = detectDefaultLang();
+    }
+    if (saved.tablensClient === 'mcpServers' || saved.tablensClient === 'claude_cli' || saved.tablensClient === 'vscode') {
+      state.client = saved.tablensClient;
     }
     els.inpPort.value = String(state.port);
     els.inpToken.value = state.token;
+    els.inpToken.dataset.tokenReady = state.token.indexOf('tl_') === 0 ? 'auto' : 'saved';
+    if (els.selClient) {
+      els.selClient.value = state.client;
+    }
     applyI18n();
+    updateSetupVisibility();
     await testConnectionAndRefresh();
   }
 
+  els.btnToggleSetup.addEventListener('click', function () {
+    const currentlyVisible = !els.quickStartBox.classList.contains('is-hidden');
+    state.setupOverride = !currentlyVisible;
+    updateSetupVisibility();
+  });
+
   els.btnLang.addEventListener('click', function () {
     state.lang = state.lang === 'es' ? 'en' : 'es';
-    chrome.storage.local.set({ tablensLang: state.lang }).catch(function () {});
+    storageSet({ tablensLang: state.lang }).catch(function () {});
     applyI18n();
     testConnectionAndRefresh();
+  });
+
+  els.btnToggleToken.addEventListener('click', function () {
+    state.tokenVisible = !state.tokenVisible;
+    updateTokenVisibilityUI();
+  });
+
+  els.btnGenToken.addEventListener('click', function () {
+    state.token = generatePairingToken();
+    els.inpToken.value = state.token;
+    state.tokenVisible = true;
+    updateTokenVisibilityUI();
+    storageSet({ tablensPort: state.port, tablensToken: state.token }).then(function () {
+      if (els.setupFeedback) {
+        els.setupFeedback.textContent = tr('tokenGeneratedFeedback');
+      }
+      return testConnectionAndRefresh();
+    }).catch(function () {});
+  });
+
+  els.selClient.addEventListener('change', function () {
+    state.client = String(els.selClient.value || 'mcpServers');
+    storageSet({ tablensClient: state.client }).catch(function () {});
+    if (els.setupFeedback) {
+      els.setupFeedback.textContent = tr(clientPathHintKey());
+    }
+  });
+
+  els.btnCopyMcpConfig.addEventListener('click', function () {
+    copyMcpConfig().catch(function () {});
   });
 
   els.btnSaveConfig.addEventListener('click', function () {
     state.port = Math.max(1024, Math.min(65535, Number(els.inpPort.value) || 38471));
     state.token = String(els.inpToken.value || '').trim();
-    chrome.storage.local.set({ tablensPort: state.port, tablensToken: state.token }).then(function () {
+    if (!state.token) {
+      state.token = generatePairingToken();
+      els.inpToken.value = state.token;
+    }
+    storageSet({ tablensPort: state.port, tablensToken: state.token }).then(function () {
       return testConnectionAndRefresh();
     }).catch(function () {});
   });

@@ -23,7 +23,7 @@
       <a class="brand" href="./">
         <img src="assets/icon128.png" alt="TabLens MCP logo" width="28" height="28">
         <span>TabLens MCP</span>
-        <span class="version-pill">Setup Guide · v0.3.3</span>
+        <span class="version-pill">Setup Guide · v0.3.4</span>
       </a>
       <nav class="nav-links" aria-label="Primary navigation">
         <a href="./">Overview &amp; Live Playground</a>
@@ -40,7 +40,7 @@
       <span class="hero-kicker">Step-by-Step Client Configuration · December 2026</span>
       <h1>How to connect Claude Desktop, Claude Code, and Cursor to your logged-in Chrome tabs via MCP</h1>
       <p class="hero-sub">
-        If you have ever tried debugging Google Analytics, Stripe, AWS Console, Search Console, or an internal SSO dashboard with Playwright MCP, you know the pain: headless Chromium opens a blank profile, hits 2FA, and floods your context with 50 KB of raw markup. Opening Chrome with <code>--remote-debugging-port</code> avoids re-login, but exposes every cookie and banking tab in your browser. Here is how to wire up <strong>TabLens MCP (v0.3.3, MIT)</strong> in 60 seconds with strict per-tab opt-in, local secret redaction, and human approval gates.
+        If you have ever tried debugging Google Analytics, Stripe, AWS Console, Search Console, or an internal SSO dashboard with Playwright MCP, you know the pain: headless Chromium opens a blank profile, hits 2FA, and floods your context with 50 KB of raw markup. Opening Chrome with <code>--remote-debugging-port</code> avoids re-login, but exposes every cookie and banking tab in your browser. Here is how to wire up <strong>TabLens MCP (v0.3.4, MIT)</strong> in 15 seconds with auto-generated local tokens, 1-click MCP config copy inside Chrome, strict per-tab opt-in, local secret redaction, and human approval gates.
       </p>
 
       <div class="cta-row">
@@ -53,7 +53,7 @@
     <section class="panel">
       <h2>Step 1 — Install the Chrome MV3 Extension (Zero Cookie Permissions)</h2>
       <p class="panel-lead">
-        Install <a href="https://chromewebstore.google.com/detail/lkonogpbkgjkbegiddmboffofhihhbgc" target="_blank" rel="noopener noreferrer">TabLens MCP Bridge from the Chrome Web Store</a> (or load the unpacked <code>extension/</code> folder from the <a href="https://github.com/Juanwar89/tablens-mcp/releases/latest" target="_blank" rel="noopener noreferrer">v0.3.3 GitHub Release ZIP</a>).
+        Install <a href="https://chromewebstore.google.com/detail/lkonogpbkgjkbegiddmboffofhihhbgc" target="_blank" rel="noopener noreferrer">TabLens MCP Bridge from the Chrome Web Store</a> (or load the unpacked <code>extension/</code> folder from the <a href="https://github.com/Juanwar89/tablens-mcp/releases/latest" target="_blank" rel="noopener noreferrer">v0.3.4 GitHub Release ZIP</a>). Open the popup — it automatically generates a secure local <code>tl_...</code> pairing token and gives you a 1-click <strong>Copy MCP Config</strong> button.
       </p>
       <div class="fact-strip">
         <div class="fact-item">
@@ -105,8 +105,8 @@
       <h2>Step 3 — Pair &amp; Share Your First Logged-In Tab</h2>
       <div class="security-grid">
         <div class="sec-card">
-          <h3>1. Enter Port &amp; Token</h3>
-          <p>Open the TabLens popup in Chrome, enter port <code>38471</code> and the exact <code>TABLENS_TOKEN</code> from your MCP config, then click <strong>Save &amp; Test</strong>.</p>
+          <h3>1. Copy 1-Click MCP Config</h3>
+          <p>Open the TabLens popup in Chrome, choose your client (Claude / Cursor / Antigravity / Claude Code CLI / VS Code), click <strong>Copy MCP Config</strong>, paste it into your client, restart it, and click <strong>Save &amp; Test</strong>.</p>
         </div>
         <div class="sec-card">
           <h3>2. Click Share (or Live Auto-Sync)</h3>

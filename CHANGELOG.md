@@ -2,6 +2,15 @@
 
 All notable changes to **TabLens MCP** are documented in this file.
 
+## [0.3.4] - 2026-12-14
+### Added & Improved
+- **15-Second First-Run Onboarding in the Chrome MV3 Extension (`extension/popup.*`):**
+  - Automatic browser language detection (`en` default for global Chrome Web Store users, `es` when Chrome UI language starts with `es`, preserving manual `EN`/`ES` toggle).
+  - Automatic cryptographically random local pairing token generation (`tl_<24-hex>`) on first launch, with inline **Show/Hide** and **New** token rotation controls.
+  - **1-Click "Copy MCP Config"** directly inside the Chrome popup supporting Claude Desktop / Cursor / Antigravity / Windsurf (`mcpServers` JSON), Claude Code (`claude mcp add` CLI), and VS Code (`.vscode/mcp.json` `servers` JSON), pre-filled with the active port and token.
+  - Contextual **15-Second First Setup** card shown automatically while the local bridge is not running and collapsed cleanly once connected, plus distinct status pills (`Bridge not running` vs `Token mismatch` vs `Connected`).
+- Synchronized `extension/manifest.json` (`0.3.4`) with `server.__version__`, `pyproject.toml`, and `server.json`, and added Headless Chromium E2E coverage for the extension popup onboarding flow.
+
 ## [0.3.3] - 2026-12-12
 ### Added
 - **Complete action lifecycle MCP tools (10 annotated tools total):**

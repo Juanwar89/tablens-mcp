@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "TabLens MCP Bridge",
-  "version": "0.3.0",
+  "version": "0.3.4",
   "description": "Opt-in privacy bridge sharing chosen Chrome tabs (full-page DOM, live sync, screenshots) with local MCP AI agents.",
   "icons": {
     "16": "icons/icon16.png",

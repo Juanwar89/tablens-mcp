@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>TabLens MCP Bridge</title>
@@ -12,75 +12,101 @@
         <span class="dot" aria-hidden="true"></span>
         <div>
           <h1>TabLens MCP</h1>
-          <span class="subtitle" data-i18n="subtitle">Opt-in • Redacción Local de Secretos</span>
+          <span class="subtitle" data-i18n="subtitle">Opt-in • Local Secret Redaction</span>
         </div>
       </div>
-      <button id="btnLang" class="btn-mini" type="button">EN</button>
+      <div class="header-actions">
+        <button id="btnToggleSetup" class="btn-mini" type="button" data-i18n="setupBtn">Setup</button>
+        <button id="btnLang" class="btn-mini" type="button">ES</button>
+      </div>
     </header>
 
     <section class="card">
       <div class="row-between">
-        <span class="label-title" data-i18n="bridgeConfigTitle">Puente MCP Local (127.0.0.1)</span>
-        <span id="bridgeBadge" class="status-pill" data-i18n="statusChecking">Comprobando...</span>
+        <span class="label-title" data-i18n="bridgeConfigTitle">Local MCP Bridge (127.0.0.1)</span>
+        <span id="bridgeBadge" class="status-pill" data-i18n="statusChecking">Checking...</span>
       </div>
 
       <div class="grid-two">
         <label class="field">
-          <span data-i18n="portLabel">Puerto</span>
+          <span data-i18n="portLabel">Port</span>
           <input id="inpPort" type="number" min="1024" max="65535" value="38471">
         </label>
-        <label class="field">
-          <span data-i18n="tokenLabel">Token de enlace</span>
-          <input id="inpToken" type="password" autocomplete="off" placeholder="TABLENS_TOKEN">
-        </label>
+        <div class="field">
+          <label for="inpToken" data-i18n="tokenLabel">Pairing token</label>
+          <div class="token-row">
+            <input id="inpToken" type="password" autocomplete="off" placeholder="tl_...">
+            <button id="btnToggleToken" class="btn-mini" type="button" data-i18n="showTokenBtn">Show</button>
+            <button id="btnGenToken" class="btn-mini" type="button" data-i18n="newTokenBtn">New</button>
+          </div>
+        </div>
       </div>
 
       <div class="row-actions">
-        <button id="btnSaveConfig" class="btn btn-secondary" type="button" data-i18n="saveConnectBtn">Guardar y Probar</button>
+        <button id="btnCopyMcpConfig" class="btn btn-accent-soft" type="button" data-i18n="copyMcpBtn">Copy MCP Config</button>
+        <button id="btnSaveConfig" class="btn btn-secondary" type="button" data-i18n="saveConnectBtn">Save &amp; Test</button>
+      </div>
+
+      <div id="quickStartBox" class="quickstart-box">
+        <div class="row-between">
+          <span class="quickstart-title" data-i18n="quickStartTitle">15-Second First Setup</span>
+          <select id="selClient" class="select-mini" aria-label="AI MCP client">
+            <option value="mcpServers">Claude / Cursor / Antigravity</option>
+            <option value="claude_cli">Claude Code (CLI)</option>
+            <option value="vscode">VS Code (.vscode/mcp.json)</option>
+          </select>
+        </div>
+        <ol class="quickstart-steps">
+          <li data-i18n="quickStep1">Click "Copy MCP Config" above (your local token is ready).</li>
+          <li data-i18n="quickStep2">Paste into your AI client config and restart it (uvx starts the local bridge).</li>
+          <li data-i18n="quickStep3">Click "Save &amp; Test" — once green, share any tab below.</li>
+        </ol>
+        <p id="setupFeedback" class="muted-note"></p>
       </div>
     </section>
 
     <section class="card">
       <div class="row-between">
-        <span class="label-title" data-i18n="shareSectionTitle">Compartir con IA (Opt-in)</span>
+        <span class="label-title" data-i18n="shareSectionTitle">Share with AI (Opt-in)</span>
         <span id="redactionBadge" class="muted-note"></span>
       </div>
       <div class="row-actions">
-        <button id="btnShareTab" class="btn btn-primary" type="button" data-i18n="shareNowBtn">Captura Completa</button>
-        <button id="btnStopTab" class="btn btn-danger" type="button" data-i18n="stopShareBtn">Dejar de Compartir</button>
+        <button id="btnShareTab" class="btn btn-primary" type="button" data-i18n="shareNowBtn">Full-Page Capture</button>
+        <button id="btnStopTab" class="btn btn-danger" type="button" data-i18n="stopShareBtn">Stop Sharing</button>
       </div>
       <div class="row-actions">
-        <button id="btnToggleLive" class="btn btn-live" type="button" data-i18n="liveOffBtn">Seguir Pestaña (Entre Sitios)</button>
+        <button id="btnToggleLive" class="btn btn-live" type="button" data-i18n="liveOffBtn">Follow Tab Across Sites</button>
       </div>
       <div class="row-actions">
-        <button id="btnWatchAllTabs" class="btn btn-secondary" type="button" data-i18n="watchAllBtn">Mirar Varias Pestañas</button>
-        <button id="btnStopAllLive" class="btn btn-danger" type="button" data-i18n="stopAllBtn">Detener Todas</button>
+        <button id="btnWatchAllTabs" class="btn btn-secondary" type="button" data-i18n="watchAllBtn">Watch Multiple Tabs</button>
+        <button id="btnStopAllLive" class="btn btn-danger" type="button" data-i18n="stopAllBtn">Stop All</button>
       </div>
       <label class="chk-row">
         <input id="chkFullPageShot" type="checkbox" checked>
-        <span data-i18n="fullPageShotLabel">Imagen cosida de toda la página (hasta 5 pantallas)</span>
+        <span data-i18n="fullPageShotLabel">Stitch full-page screenshot (up to 5 screens)</span>
       </label>
       <div id="liveTabsWrap" class="live-tabs-wrap">
         <div class="row-between">
-          <span class="muted-note" data-i18n="liveTabsHeader">Pestañas en Vivo (LIVE):</span>
+          <span class="muted-note" data-i18n="liveTabsHeader">Live Watched Tabs (LIVE):</span>
           <span id="liveCountBadge" class="muted-note">0</span>
         </div>
         <div id="liveTabsList" class="live-tabs-list"></div>
       </div>
-      <p id="shareFeedback" class="muted-note" data-i18n="privacyHint">Nunca leemos cookies, contraseñas ni pestañas no elegidas.</p>
+      <p id="shareFeedback" class="muted-note" data-i18n="privacyHint">Never reads cookies, passwords, or non-selected tabs.</p>
     </section>
 
     <section class="card">
       <div class="row-between">
-        <span class="label-title" data-i18n="actionsTitle">Acciones Propuestas por IA</span>
-        <button id="btnRefreshActions" class="btn-mini" type="button" data-i18n="refreshBtn">Actualizar</button>
+        <span class="label-title" data-i18n="actionsTitle">AI-Proposed Actions</span>
+        <button id="btnRefreshActions" class="btn-mini" type="button" data-i18n="refreshBtn">Refresh</button>
       </div>
       <div id="actionsQueue" class="actions-queue"></div>
     </section>
 
     <footer class="popup-footer">
       <a href="https://github.com/Juanwar89/tablens-mcp" target="_blank" rel="noopener noreferrer">GitHub</a>
-      <a href="https://ko-fi.com/juanwar89" target="_blank" rel="noopener noreferrer" data-i18n="supportLink">Apoyar</a>
+      <a href="https://juanwar89.github.io/tablens-mcp/connect-claude-cursor-logged-in-chrome-mcp.html" target="_blank" rel="noopener noreferrer" data-i18n="setupGuideLink">Setup Guide</a>
+      <a href="https://ko-fi.com/juanwar89/shop" target="_blank" rel="noopener noreferrer" data-i18n="supportLink">Support</a>
     </footer>
   </div>
 

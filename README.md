@@ -13,7 +13,7 @@
 - **1-Click Chrome Extension (Chrome Web Store):** https://chromewebstore.google.com/detail/lkonogpbkgjkbegiddmboffofhihhbgc
 - **Interactive Playground & 1-Click Config Generator:** https://juanwar89.github.io/tablens-mcp/
 - **Client Setup Guide (Claude Desktop, Claude Code, Cursor, VS Code, Windsurf):** https://juanwar89.github.io/tablens-mcp/connect-claude-cursor-logged-in-chrome-mcp.html
-- **Offline ZIP / Source Releases (`v0.3.3`):** https://github.com/Juanwar89/tablens-mcp/releases/latest
+- **Offline ZIP / Source Releases (`v0.3.4`):** https://github.com/Juanwar89/tablens-mcp/releases/latest
 
 ![TabLens MCP Live Secret Redaction & Human Action Gate](store_assets/demo_redaction_live.gif)
 
@@ -63,10 +63,10 @@ tablens-mcp --version
 **Option C — Local clone (`python -m server`):**
 See [examples/antigravity_mcp_config.json](examples/antigravity_mcp_config.json) or generate ready-to-paste JSON for Antigravity, Claude, Cursor, VS Code, or Windsurf at https://juanwar89.github.io/tablens-mcp/#setup.
 
-### 2. Pair the Chrome MV3 Extension
+### 2. Pair the Chrome MV3 Extension (15-Second Auto-Token Setup)
 1. **Recommended (1-click):** Install **[TabLens MCP Bridge from the Chrome Web Store](https://chromewebstore.google.com/detail/lkonogpbkgjkbegiddmboffofhihhbgc)**.
-   - *Offline / Developer Mode alternative:* Download `tablens-mcp-v0.3.3.zip` from [Releases](https://github.com/Juanwar89/tablens-mcp/releases/latest) (or use `extension/` from this repo), open `chrome://extensions` → enable **Developer mode** → **Load unpacked** → select `extension/`.
-2. Open the **TabLens MCP** popup, enter port `38471` and your matching `TABLENS_TOKEN`, click **Save & Test**, then click **Share Full Page** or **Enable Live Auto-Sync** (`LIVE` badge) on the tab you want your AI agent to see.
+   - *Offline / Developer Mode alternative:* Download `tablens-mcp-v0.3.4.zip` from [Releases](https://github.com/Juanwar89/tablens-mcp/releases/latest) (or use `extension/` from this repo), open `chrome://extensions` → enable **Developer mode** → **Load unpacked** → select `extension/`.
+2. Open the **TabLens MCP** popup — it auto-generates a local `tl_...` pairing token on first launch. Pick your AI client (Claude / Cursor / Antigravity / Claude Code CLI / VS Code), click **Copy MCP Config**, paste into your client config and restart it, then click **Save & Test** → **Full-Page Capture** or **Follow Tab Across Sites** (`LIVE` badge).
 
 ---
 

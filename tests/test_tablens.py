@@ -607,8 +607,11 @@ class TestTabLensMcp(unittest.TestCase):
                 proc.stderr.close()
 
     def test_chrome_extension_mv3_security_and_i18n(self) -> None:
+        from server import __version__
+
         manifest = json.loads((EXT_DIR / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["manifest_version"], 3)
+        self.assertEqual(manifest["version"], __version__)
         self.assertLessEqual(len(manifest["description"]), 132)
         self.assertEqual(set(manifest["permissions"]), {"activeTab", "scripting", "storage", "alarms"})
         self.assertEqual(manifest.get("background", {}).get("service_worker"), "service_worker.js")
@@ -622,6 +625,9 @@ class TestTabLensMcp(unittest.TestCase):
             self.assertGreater(icon_path.stat().st_size, 100)
 
         popup_html = (EXT_DIR / "popup.html").read_text(encoding="utf-8")
+        self.assertIn('<html lang="en">', popup_html)
+        for req_id in ("btnCopyMcpConfig", "btnToggleToken", "btnGenToken", "btnToggleSetup", "quickStartBox", "selClient"):
+            self.assertIn(f'id="{req_id}"', popup_html, f"Missing onboarding control {req_id}")
         scripts = re.findall(r"<script\b([^>]*)>", popup_html, re.IGNORECASE)
         self.assertEqual(len(scripts), 1)
         self.assertIn('src="popup.js"', scripts[0])
@@ -795,6 +801,61 @@ class TestTabLensMcp(unittest.TestCase):
                 self.assertIn("4532015112830367", dom)
                 self.assertNotIn("ghp_ExampleToken1234567890AbCdEfGhIj", dom.split('id="redact-output"')[1])
                 self.assertIn('"uvx"', dom)
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+
+    def test_extension_popup_headless_onboarding_i18n(self) -> None:
+        chrome = (
+            shutil.which("google-chrome")
+            or shutil.which("chromium")
+            or shutil.which("chrome")
+            or (
+                r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+                if Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe").is_file()
+                else None
+            )
+        )
+        if not chrome:
+            return
+
+        import functools
+        import http.server
+
+        handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(EXT_DIR))
+        httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        port = httpd.server_address[1]
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            for locale, expected_lang, expected_title, expected_badge in (
+                ("en-US", 'lang="en"', "15-Second First Setup", "Bridge not running"),
+                ("es-CO", 'lang="es"', "Conexión en 15 segundos", "Puente apagado"),
+            ):
+                with tempfile.TemporaryDirectory() as profile_dir:
+                    cmd = [
+                        chrome,
+                        "--headless=new",
+                        "--disable-gpu",
+                        "--no-first-run",
+                        f"--lang={locale}",
+                        f"--user-data-dir={profile_dir}",
+                        "--virtual-time-budget=2500",
+                        "--dump-dom",
+                        f"http://127.0.0.1:{port}/popup.html",
+                    ]
+                    if os.name != "nt":
+                        cmd.extend(["--no-sandbox", "--disable-dev-shm-usage"])
+                    res = subprocess.run(
+                        cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=25
+                    )
+                    self.assertEqual(res.returncode, 0, res.stderr)
+                    dom = res.stdout
+                    self.assertIn(expected_lang, dom)
+                    self.assertIn(expected_title, dom)
+                    self.assertIn(expected_badge, dom)
+                    self.assertIn('data-token-ready="auto"', dom)
+                    self.assertIn('id="quickStartBox" class="quickstart-box"', dom)
         finally:
             httpd.shutdown()
             httpd.server_close()
