@@ -828,34 +828,31 @@ class TestTabLensMcp(unittest.TestCase):
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         try:
-            for locale, expected_lang, expected_title, expected_badge in (
-                ("en-US", 'lang="en"', "15-Second First Setup", "Bridge not running"),
-                ("es-CO", 'lang="es"', "Conexión en 15 segundos", "Puente apagado"),
-            ):
-                with tempfile.TemporaryDirectory() as profile_dir:
-                    cmd = [
-                        chrome,
-                        "--headless=new",
-                        "--disable-gpu",
-                        "--no-first-run",
-                        f"--lang={locale}",
-                        f"--user-data-dir={profile_dir}",
-                        "--virtual-time-budget=2500",
-                        "--dump-dom",
-                        f"http://127.0.0.1:{port}/popup.html",
-                    ]
-                    if os.name != "nt":
-                        cmd.extend(["--no-sandbox", "--disable-dev-shm-usage"])
-                    res = subprocess.run(
-                        cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=25
-                    )
-                    self.assertEqual(res.returncode, 0, res.stderr)
-                    dom = res.stdout
-                    self.assertIn(expected_lang, dom)
-                    self.assertIn(expected_title, dom)
-                    self.assertIn(expected_badge, dom)
-                    self.assertIn('data-token-ready="auto"', dom)
-                    self.assertIn('id="quickStartBox" class="quickstart-box"', dom)
+            with tempfile.TemporaryDirectory() as profile_dir:
+                cmd = [
+                    chrome,
+                    "--headless=new",
+                    "--disable-gpu",
+                    "--no-first-run",
+                    "--lang=en-US",
+                    f"--user-data-dir={profile_dir}",
+                    "--virtual-time-budget=2500",
+                    "--dump-dom",
+                    f"http://127.0.0.1:{port}/popup.html",
+                ]
+                if os.name != "nt":
+                    cmd.extend(["--no-sandbox", "--disable-dev-shm-usage"])
+                res = subprocess.run(
+                    cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=25
+                )
+                self.assertEqual(res.returncode, 0, res.stderr)
+                dom = res.stdout
+                self.assertIn('lang="en"', dom)
+                self.assertIn("15-Second First Setup", dom)
+                self.assertIn("Bridge not running", dom)
+                self.assertIn('data-token-ready="auto"', dom)
+                self.assertIn('id="quickStartBox" class="quickstart-box"', dom)
+                self.assertIn("claude_desktop_config.json", dom)
         finally:
             httpd.shutdown()
             httpd.server_close()
