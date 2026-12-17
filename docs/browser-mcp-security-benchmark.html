@@ -122,7 +122,29 @@
     </section>
 
     <section class="panel">
-      <h2>3. How Defense-in-Depth Redaction + Human Approval Works</h2>
+      <h2>3. Common Browser MCP Pitfalls Solved</h2>
+      <div class="security-grid">
+        <div class="sec-card">
+          <h3>No <code>--user-data-dir</code> Profile Locks</h3>
+          <p>Pointing headless MCP servers at your live Chrome profile triggers <em>"Browser already in use"</em> crashes, while <code>--isolated</code> hits SSO/2FA walls. TabLens reads your already-open tab through an opt-in MV3 extension.</p>
+        </div>
+        <div class="sec-card">
+          <h3>No Raw DOM / Console Token Leaks</h3>
+          <p>Standard browser MCP snapshots pass raw headers, <code>Bearer</code> tokens, and keys straight into the prompt. TabLens scrubs 10+ secret classes locally at <code>287 MB/s</code> before MCP <code>stdio</code> receives text.</p>
+        </div>
+        <div class="sec-card">
+          <h3>No Blanket Auto-Approve Risk</h3>
+          <p>Instead of all-or-nothing tool permissions that risk prompt-injection clicks across tabs, TabLens scopes access to explicitly shared tabs and holds every click/fill in an Approve/Reject queue.</p>
+        </div>
+        <div class="sec-card">
+          <h3>Team Policy Pack &amp; Custom Bridges</h3>
+          <p>Need custom internal regex rules + JSONL audit logs? Grab the <a href="https://ko-fi.com/s/5e84bf0a22" target="_blank" rel="noopener noreferrer">Team Policy Pack ($19)</a>, or book a <a href="https://juanwar89.github.io/#contact" target="_blank" rel="noopener noreferrer">72h Private MCP Bridge ($250)</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>4. How Defense-in-Depth Redaction + Human Approval Works</h2>
       <p class="panel-lead">
         TabLens scrubs sensitive tokens twice — first inside the Chrome extension before serialization, and again inside the loopback Python / C++20 bridge (<code>127.0.0.1:38471</code>) — so even console stack traces and URL fragments are sanitized before reaching MCP <code>stdio</code>.
       </p>
