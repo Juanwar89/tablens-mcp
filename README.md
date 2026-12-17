@@ -1,5 +1,7 @@
 # TabLens MCP
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-juanwar89-tablens-mcp-c1f88c43/badge.svg)](https://www.tensorblock.co/mcp/servers/github-juanwar89-tablens-mcp-c1f88c43)
+
 [![Cloud QA & C++20](https://github.com/Juanwar89/tablens-mcp/actions/workflows/cloud_workers.yml/badge.svg)](https://github.com/Juanwar89/tablens-mcp/actions/workflows/cloud_workers.yml)
 [![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-Install%20Extension-0b57d0.svg)](https://chromewebstore.google.com/detail/lkonogpbkgjkbegiddmboffofhihhbgc)
 [![Glama MCP Server](https://glama.ai/mcp/servers/Juanwar89/tablens-mcp/badges/score.svg)](https://glama.ai/mcp/servers/Juanwar89/tablens-mcp)
