@@ -8,6 +8,15 @@ from typing import Any, TextIO
 from . import __version__
 from .store import TabLensStore
 
+SERVER_INSTRUCTIONS = (
+    "TabLens MCP connects to your opt-in Chrome MV3 extension over 127.0.0.1. "
+    "Start with check_bridge_status or list_shared_tabs. If no tabs are shared yet, "
+    "ask the user to open the TabLens extension popup in Chrome and click Full-Page Capture "
+    "or Follow Tab Across Sites. Then call get_tab_dom, get_tab_console_errors, or "
+    "get_tab_screenshot. Never bypass human approval: use request_tab_action followed by "
+    "get_action_status(wait_seconds=20) so the user can Approve or Reject in Chrome."
+)
+
 TOOLS_SPEC: list[dict[str, Any]] = [
     {
         "name": "check_bridge_status",
@@ -244,6 +253,7 @@ class TabLensMcpRouter:
                     "protocolVersion": proto,
                     "capabilities": {"tools": {"listChanged": False}},
                     "serverInfo": {"name": "tablens-mcp", "version": __version__},
+                    "instructions": SERVER_INSTRUCTIONS,
                 },
             )
 

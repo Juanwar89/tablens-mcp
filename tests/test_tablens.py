@@ -379,6 +379,7 @@ class TestTabLensMcp(unittest.TestCase):
             init_res = rpc(1, "initialize", {"protocolVersion": "2025-06-18"})
             self.assertEqual(init_res["result"]["serverInfo"]["name"], "tablens-mcp")
             self.assertEqual(init_res["result"]["protocolVersion"], "2025-06-18")
+            self.assertIn("check_bridge_status", init_res["result"].get("instructions", ""))
             rpc(None, "notifications/initialized", {})
 
             tools_res = rpc(2, "tools/list")

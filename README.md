@@ -56,19 +56,48 @@ Benchmarked on a 54.2 KB authenticated SaaS billing dashboard containing 25 invo
 }
 ```
 
-**Option B — Install CLI via `pip`:**
+**Option B — Claude Code CLI (1-line setup):**
+```bash
+claude mcp add tablens -e TABLENS_HOST=127.0.0.1 -e TABLENS_PORT=38471 -e TABLENS_TOKEN=replace-with-a-long-random-secret-token -- uvx --from git+https://github.com/Juanwar89/tablens-mcp tablens-mcp
+```
+
+**Option C — VS Code (`.vscode/mcp.json`):**
+```json
+{
+  "servers": {
+    "tablens": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/Juanwar89/tablens-mcp", "tablens-mcp"],
+      "env": {
+        "TABLENS_HOST": "127.0.0.1",
+        "TABLENS_PORT": "38471",
+        "TABLENS_TOKEN": "replace-with-a-long-random-secret-token"
+      }
+    }
+  }
+}
+```
+
+**Option D — Install CLI via `pip` or local clone (`python -m server`):**
 ```bash
 pip install git+https://github.com/Juanwar89/tablens-mcp
 tablens-mcp --version
 ```
-
-**Option C — Local clone (`python -m server`):**
 See [examples/antigravity_mcp_config.json](examples/antigravity_mcp_config.json) or generate ready-to-paste JSON for Antigravity, Claude, Cursor, VS Code, or Windsurf at https://juanwar89.github.io/tablens-mcp/#setup.
 
 ### 2. Pair the Chrome MV3 Extension (15-Second Auto-Token Setup)
 1. **Recommended (1-click):** Install **[TabLens MCP Bridge from the Chrome Web Store](https://chromewebstore.google.com/detail/lkonogpbkgjkbegiddmboffofhihhbgc)**.
    - *Offline / Developer Mode alternative:* Download `tablens-mcp-v0.3.4.zip` from [Releases](https://github.com/Juanwar89/tablens-mcp/releases/latest) (or use `extension/` from this repo), open `chrome://extensions` → enable **Developer mode** → **Load unpacked** → select `extension/`.
 2. Open the **TabLens MCP** popup — it auto-generates a local `tl_...` pairing token on first launch. Pick your AI client (Claude / Cursor / Antigravity / Claude Code CLI / VS Code), click **Copy MCP Config**, paste into your client config and restart it, then click **Save & Test** → **Full-Page Capture** or **Follow Tab Across Sites** (`LIVE` badge).
+
+### Troubleshooting Quick Fixes
+| Symptom | Fix |
+| :--- | :--- |
+| **`Bridge not running` in popup** | Restart your AI IDE/desktop app after pasting the MCP JSON so the client launches the stdio bridge on `127.0.0.1:38471`. |
+| **`Token mismatch`** | Copy the exact `tl_...` token from the Chrome popup into `TABLENS_TOKEN` (or use **Copy MCP Config** inside the popup). |
+| **`spawn uvx ENOENT` on macOS/Windows GUI apps** | Use the absolute path to `uvx` (e.g. `~/.local/bin/uvx`) or install via `pip` and set `"command": "tablens-mcp"`. |
+| **`0 shared tabs` in agent response** | Click **Full-Page Capture** or **Follow Tab Across Sites** on a standard `http://` or `https://` tab (`chrome://` and Web Store pages are restricted by Chrome). |
 
 ---
 
