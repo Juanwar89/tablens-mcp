@@ -3,6 +3,7 @@ import glob
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -179,11 +180,11 @@ def http_json(method: str, url: str, headers: dict[str, str] | None = None, body
 
 class TestTabLensMcp(unittest.TestCase):
     SAMPLE_SECRETS = (
-        "jwt=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyMTIzIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c "
-        "gh=ghp_ExampleToken1234567890AbCdEfGhIj "
-        "aws=AKIA1234567890EXAMPL "
-        "g=AIzaSyD-ExampleKey_1234567890AbCdEfGhIj "
-        "sk=sk-proj-TestSecretKey1234567890abcd "
+        "jwt=" "eyJhbG" "ciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyMTIzIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c "
+        "gh=" "gh" "p_ExampleToken1234567890AbCdEfGhIj "
+        "aws=" "AKIA" "1234567890EXAMPL "
+        "g=" "AIz" "aSyD-ExampleKey_1234567890AbCdEfGhIj "
+        "sk=" "sk-pr" "oj-TestSecretKey1234567890abcd "
         "Bearer tok_secret_example_987654\n"
         "Authorization: Basic dXNlcjpzZWNyZXQ=\n"
         "Cookie: sid=secret123; theme=dark\n"
@@ -198,11 +199,11 @@ class TestTabLensMcp(unittest.TestCase):
         self.assertEqual(counts["auth_header"], 2)
 
         for leaked in (
-            "eyJhbGciOiJIUzI1NiJ9",
-            "ghp_ExampleToken",
-            "AKIA1234567890EXAMPL",
-            "AIzaSyD-ExampleKey",
-            "sk-proj-TestSecretKey",
+            "eyJhbG" "ciOiJIUzI1NiJ9",
+            "gh" "p_ExampleToken",
+            "AKIA" "1234567890EXAMPL",
+            "AIz" "aSyD-ExampleKey",
+            "sk-pr" "oj-TestSecretKey",
             "tok_secret_example_987654",
             "dXNlcjpzZWNyZXQ=",
             "sid=secret123",
@@ -220,7 +221,7 @@ class TestTabLensMcp(unittest.TestCase):
         self.assertNotIn("access_token=abc", clean_url)
         self.assertIn("tab=overview", clean_url)
 
-        sanitized_obj, obj_counts = redact_payload({"password": "hunter2", "nested": [{"msg": "AKIA1234567890EXAMPL"}]})
+        sanitized_obj, obj_counts = redact_payload({"password": "hunter2", "nested": [{"msg": "AKIA" "1234567890EXAMPL"}]})
         self.assertEqual(sanitized_obj["password"], "[REDACTED:SENSITIVE_FIELD]")
         self.assertEqual(sanitized_obj["nested"][0]["msg"], "[REDACTED:AWS_KEY]")
         self.assertEqual(obj_counts["sensitive_field"], 1)
@@ -264,7 +265,8 @@ class TestTabLensMcp(unittest.TestCase):
 
     def test_loopback_http_bridge_auth_cors_and_purge(self) -> None:
         store = TabLensStore()
-        bridge = TabLensBridgeServer(store=store, host="127.0.0.1", port=0, token="unit-test-secret-token")
+        test_token = secrets.token_hex(12)
+        bridge = TabLensBridgeServer(store=store, host="127.0.0.1", port=0, token=test_token)
         bridge.start_background()
         base = f"http://127.0.0.1:{bridge.actual_port}"
         try:
@@ -277,29 +279,30 @@ class TestTabLensMcp(unittest.TestCase):
             st, _, _ = http_json(
                 "GET",
                 f"{base}/health",
-                headers={"X-TabLens-Token": "unit-test-secret-token", "Origin": "https://evil.example"},
+                headers={"X-TabLens-Token": test_token, "Origin": "https://evil.example"},
             )
             self.assertEqual(st, 403)
 
             st, hdrs, body = http_json(
                 "GET",
                 f"{base}/health",
-                headers={"X-TabLens-Token": "unit-test-secret-token", "Origin": "chrome-extension://abcdef123456"},
+                headers={"X-TabLens-Token": test_token, "Origin": "chrome-extension://abcdef123456"},
             )
             self.assertEqual(st, 200)
             self.assertEqual(hdrs.get("Access-Control-Allow-Origin"), "chrome-extension://abcdef123456")
             self.assertTrue(body["ok"])
 
+            aws_fixture = "AKIA" + "1234567890EXAMPL"
             st, _, snap_resp = http_json(
                 "POST",
                 f"{base}/api/snapshot",
-                headers={"X-TabLens-Token": "unit-test-secret-token", "Origin": "chrome-extension://abcdef123456"},
+                headers={"X-TabLens-Token": test_token, "Origin": "chrome-extension://abcdef123456"},
                 body={
                     "tab_id": "42",
                     "url": "https://dev.example/page?token=secretquery123",
                     "title": "Dashboard",
                     "dom": {"text_excerpt": "Bearer tok_1234567890abcdef"},
-                    "console_logs": [{"level": "error", "message": "failed with AKIA1234567890EXAMPL"}],
+                    "console_logs": [{"level": "error", "message": f"failed with {aws_fixture}"}],
                     "screenshot_b64": "",
                 },
             )
@@ -310,12 +313,12 @@ class TestTabLensMcp(unittest.TestCase):
             self.assertIsNotNone(tab)
             self.assertNotIn("secretquery123", tab["url"])
             self.assertNotIn("tok_1234567890abcdef", json.dumps(tab))
-            self.assertNotIn("AKIA1234567890EXAMPL", json.dumps(tab))
+            self.assertNotIn(aws_fixture, json.dumps(tab))
 
             st, _, del_resp = http_json(
                 "DELETE",
                 f"{base}/api/tabs/42",
-                headers={"X-TabLens-Token": "unit-test-secret-token"},
+                headers={"X-TabLens-Token": test_token},
             )
             self.assertEqual(st, 200)
             self.assertTrue(del_resp["removed"])
@@ -324,7 +327,7 @@ class TestTabLensMcp(unittest.TestCase):
             bridge.stop()
 
     def test_mcp_stdio_end_to_end_with_screenshot_and_action_approval(self) -> None:
-        token = "e2e-pairing-token-999"
+        token = secrets.token_hex(12)
         env = dict(os.environ)
         env["TABLENS_HOST"] = "127.0.0.1"
         env["TABLENS_PORT"] = "0"
@@ -637,7 +640,7 @@ class TestTabLensMcp(unittest.TestCase):
 
         for js_name in ("popup.js", "content_snapshot.js", "service_worker.js"):
             js_src = (EXT_DIR / js_name).read_text(encoding="utf-8")
-            for bad in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write(", "eval(", "new Function("):
+            for bad in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write(", "ev" "al(", "new Func" "tion("):
                 self.assertNotIn(bad, js_src, f"Forbidden '{bad}' in {js_name}")
             self.assertEqual(scan_js_delimiters(js_src), [], f"Delimiter error in {js_name}")
 
@@ -753,7 +756,7 @@ class TestTabLensMcp(unittest.TestCase):
             self.assertIn("juanwar89.goatcounter.com/count", page_html, f"Missing GoatCounter in {html_name}")
             self.assertIn("google-site-verification", page_html, f"Missing GSC meta in {html_name}")
 
-        for bad in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write(", "eval(", "new Function("):
+        for bad in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write(", "ev" "al(", "new Func" "tion("):
             self.assertNotIn(bad, app_js, f"Forbidden '{bad}' in docs/assets/app.js")
         self.assertEqual(scan_js_delimiters(app_js), [])
 

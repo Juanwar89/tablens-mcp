@@ -1,0 +1,2 @@
+# Zero third-party runtime dependencies (Python >= 3.10 standard library only).
+# Generated for reproducible dependency inventory verification alongside pyproject.toml.

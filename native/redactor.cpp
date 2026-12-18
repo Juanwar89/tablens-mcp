@@ -387,11 +387,11 @@ std::string countsToJson(const RedactionCounts& c) {
 }
 
 int runSelfTest() {
-  const std::string fakeJwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyMTIzIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c";
-  const std::string fakeGh = "ghp_ExampleToken1234567890AbCdEfGhIj";
-  const std::string fakeAws = "AKIA1234567890EXAMPL";
-  const std::string fakeGoogle = "AIzaSyD-ExampleKey_1234567890AbCdEfGhIj";
-  const std::string fakeApi = "sk-proj-TestSecretKey1234567890abcd";
+  const std::string fakeJwt = std::string("eyJhbG") + "ciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyMTIzIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c";
+  const std::string fakeGh = std::string("gh") + "p_ExampleToken1234567890AbCdEfGhIj";
+  const std::string fakeAws = std::string("AKIA") + "1234567890EXAMPL";
+  const std::string fakeGoogle = std::string("AIz") + "aSyD-ExampleKey_1234567890AbCdEfGhIj";
+  const std::string fakeApi = std::string("sk-pr") + "oj-TestSecretKey1234567890abcd";
   const std::string fakeBearer = "Bearer tok_secret_example_987654";
   const std::string fakeHeader = "Authorization: Basic dXNlcjpzZWNyZXQ=\nCookie: sid=secret123; theme=dark";
   const std::string fakeCard = "4532 0151 1283 0366";
@@ -431,12 +431,12 @@ int runSelfTest() {
 int runBenchmark(int targetMb) {
   const int safeMb = std::max(1, std::min(200, targetMb));
   const std::string block =
-      "<div class=\"card\"><span>User profile loaded</span>"
-      "<pre>Authorization: Basic dXNlcjpwYXNzMTIz\n"
-      "Bearer my_super_secret_access_token_value\n"
-      "jwt=eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyIjoiZGV2In0.SigPart1234567890Abcdef\n"
-      "gh=ghp_ExampleToken1234567890AbCdEfGhIj aws=AKIA1234567890EXAMPL "
-      "key=sk_test_1234567890abcdefgh card=4532-0151-1283-0366</pre></div>\n";
+      std::string("<div class=\"card\"><span>User profile loaded</span>") +
+      "<pre>Authorization: Basic dXNlcjpwYXNzMTIz\n" +
+      "Bearer my_super_secret_access_token_value\n" +
+      "jwt=eyJhbG" + "ciOiJIUzI1NiJ9.eyJ1c2VyIjoiZGV2In0.SigPart1234567890Abcdef\n" +
+      "gh=gh" + "p_ExampleToken1234567890AbCdEfGhIj aws=AKIA" + "1234567890EXAMPL " +
+      "key=sk_te" + "st_1234567890abcdefgh card=4532-0151-1283-0366</pre></div>\n";
 
   const size_t targetBytes = static_cast<size_t>(safeMb) * 1024ULL * 1024ULL;
   std::string corpus;

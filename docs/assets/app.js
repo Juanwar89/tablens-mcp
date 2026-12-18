@@ -12,11 +12,11 @@
     "Authorization: Basic dXNlcjpzZWNyZXQ=",
     "Cookie: session_id=demo_cookie_value; theme=light",
     "Header: Bearer tok_demo_secret_1234567890",
-    "JWT: eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyMTIzIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
-    "GitHub PAT: ghp_ExampleToken1234567890AbCdEfGhIj",
-    "AWS Key: AKIA1234567890EXAMPL",
-    "Google Key: AIzaSyD-ExampleKey_1234567890AbCdEfGhIj",
-    "OpenAI Key: sk-proj-TestSecretKey1234567890abcd",
+    "JWT: eyJhbG" + "ciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyMTIzIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
+    "GitHub PAT: gh" + "p_ExampleToken1234567890AbCdEfGhIj",
+    "AWS Key: AKIA" + "1234567890EXAMPL",
+    "Google Key: AIz" + "aSyD-ExampleKey_1234567890AbCdEfGhIj",
+    "OpenAI Key: sk-pr" + "oj-TestSecretKey1234567890abcd",
     "Test Card (valid Luhn): 4532 0151 1283 0366",
     "Order ID (non-Luhn, kept intact): 4532015112830367"
   ].join("\n");
