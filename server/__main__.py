@@ -71,7 +71,15 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write(f"[tablens-mcp] Loaded {loaded_rules} custom policy rules from {args.policy_file.strip()}\n")
 
     store = TabLensStore(audit_log_path=args.audit_log.strip() or None)
-    bridge = TabLensBridgeServer(store=store, host=host, port=port, token=token)
+    try:
+        bridge = TabLensBridgeServer(store=store, host=host, port=port, token=token)
+    except OSError as exc:
+        sys.stderr.write(
+            f"[tablens-mcp] Failed to bind http://{host}:{port} ({exc}). "
+            "If another session is already running, set TABLENS_PORT=0 (ephemeral port) or a distinct port.\n"
+        )
+        sys.stderr.flush()
+        return 1
     bridge.start_background()
 
     sys.stderr.write(f"[tablens-mcp] Loopback bridge listening on http://{host}:{bridge.actual_port}\n")

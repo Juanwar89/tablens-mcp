@@ -91,7 +91,7 @@ TOOLS_SPEC: list[dict[str, Any]] = [
     },
     {
         "name": "get_tab_screenshot",
-        "description": "Return the latest viewport or stitched full-page screenshot captured from a shared tab as a multimodal image block.",
+        "description": "Return the latest viewport or stitched full-page screenshot captured from a shared tab as a multimodal image block (note: text redaction applies to DOM/console/network summaries; screenshots capture rendered pixels).",
         "annotations": {
             "title": "Get Tab Screenshot",
             "readOnlyHint": True,

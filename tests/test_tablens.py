@@ -861,6 +861,23 @@ class TestTabLensMcp(unittest.TestCase):
             httpd.shutdown()
             httpd.server_close()
 
+    def test_cli_port_conflict_returns_actionable_error(self) -> None:
+        from contextlib import redirect_stderr
+        import io
+        from unittest.mock import patch
+        from server.__main__ import main as cli_main
+
+        blocker = TabLensBridgeServer(TabLensStore(), host="127.0.0.1", port=0, token="blocker-tok")
+        blocker.start_background()
+        try:
+            err_buf = io.StringIO()
+            with patch.object(sys, "stdin", io.StringIO("")), redirect_stderr(err_buf):
+                rc = cli_main(["--host", "127.0.0.1", "--port", str(blocker.actual_port), "--token", "second-tok"])
+            self.assertEqual(rc, 1)
+            self.assertIn("TABLENS_PORT=0", err_buf.getvalue())
+        finally:
+            blocker.stop()
+
 
 if __name__ == "__main__":
     unittest.main()

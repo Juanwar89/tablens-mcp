@@ -20,5 +20,6 @@
 
 ## Honest Limitations
 - Strictly opt-in: Chrome restricts scripting on `chrome://`, `edge://`, and Chrome Web Store gallery pages.
-- Requires running the lightweight local Python 3 stdlib bridge on `127.0.0.1` alongside the Chrome extension (no cloud relay by design).
+- Local secret redaction applies to DOM text, console logs, and failed network summaries; screenshots capture rendered viewport pixels and are not OCR-redacted.
+- Requires running the lightweight local Python 3 stdlib bridge on `127.0.0.1` alongside the Chrome extension (no cloud relay by design); concurrent IDE sessions require distinct `TABLENS_PORT` values.
 - Install via `uvx --from git+https://github.com/Juanwar89/tablens-mcp tablens-mcp` or `pip install git+https://github.com/Juanwar89/tablens-mcp` (not yet published on PyPI).

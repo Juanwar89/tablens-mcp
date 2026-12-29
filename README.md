@@ -1,4 +1,5 @@
 # TabLens MCP
+<!-- mcp-name: io.github.Juanwar89/tablens-mcp -->
 
 [![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-juanwar89-tablens-mcp-c1f88c43/badge.svg)](https://www.tensorblock.co/mcp/servers/github-juanwar89-tablens-mcp-c1f88c43)
 
@@ -48,8 +49,8 @@ Benchmarked on a 54.2 KB authenticated SaaS billing dashboard containing 25 invo
       "args": ["--from", "git+https://github.com/Juanwar89/tablens-mcp", "tablens-mcp"],
       "env": {
         "TABLENS_HOST": "127.0.0.1",
-        "TABLENS_PORT": "38471",
-        "TABLENS_TOKEN": "replace-with-a-long-random-secret-token"
+        "TABLENS_PORT": "${TABLENS_PORT:-38471}",
+        "TABLENS_TOKEN": "${TABLENS_TOKEN}"
       }
     }
   }
@@ -58,7 +59,7 @@ Benchmarked on a 54.2 KB authenticated SaaS billing dashboard containing 25 invo
 
 **Option B — Claude Code CLI (1-line setup):**
 ```bash
-claude mcp add tablens -e TABLENS_HOST=127.0.0.1 -e TABLENS_PORT=38471 -e TABLENS_TOKEN=replace-with-a-long-random-secret-token -- uvx --from git+https://github.com/Juanwar89/tablens-mcp tablens-mcp
+claude mcp add tablens -e TABLENS_HOST=127.0.0.1 -e TABLENS_PORT=38471 -e TABLENS_TOKEN="$TABLENS_TOKEN" -- uvx --from git+https://github.com/Juanwar89/tablens-mcp tablens-mcp
 ```
 
 **Option C — VS Code (`.vscode/mcp.json`):**
@@ -71,8 +72,8 @@ claude mcp add tablens -e TABLENS_HOST=127.0.0.1 -e TABLENS_PORT=38471 -e TABLEN
       "args": ["--from", "git+https://github.com/Juanwar89/tablens-mcp", "tablens-mcp"],
       "env": {
         "TABLENS_HOST": "127.0.0.1",
-        "TABLENS_PORT": "38471",
-        "TABLENS_TOKEN": "replace-with-a-long-random-secret-token"
+        "TABLENS_PORT": "${TABLENS_PORT:-38471}",
+        "TABLENS_TOKEN": "${TABLENS_TOKEN}"
       }
     }
   }
@@ -98,6 +99,8 @@ See [examples/antigravity_mcp_config.json](examples/antigravity_mcp_config.json)
 | **`Token mismatch`** | Copy the exact `tl_...` token from the Chrome popup into `TABLENS_TOKEN` (or use **Copy MCP Config** inside the popup). |
 | **`spawn uvx ENOENT` on macOS/Windows GUI apps** | Use the absolute path to `uvx` (e.g. `~/.local/bin/uvx`) or install via `pip` and set `"command": "tablens-mcp"`. |
 | **`0 shared tabs` in agent response** | Click **Full-Page Capture** or **Follow Tab Across Sites** on a standard `http://` or `https://` tab (`chrome://` and Web Store pages are restricted by Chrome). |
+| **`get_tab_screenshot` warning** | Text redaction scrubs DOM text, console output, and network errors — screenshots capture rendered viewport pixels and are **not** OCR-redacted. |
+| **Running 2+ concurrent IDE sessions** | Each stdio MCP process binds its own loopback port. Set a distinct `TABLENS_PORT` (or `TABLENS_PORT=0` for an ephemeral OS port) and match it in the extension popup. |
 
 ---
 
@@ -120,7 +123,7 @@ See [examples/antigravity_mcp_config.json](examples/antigravity_mcp_config.json)
 | `list_shared_tabs` | `readOnlyHint: true` | List tabs currently opted-in by the user |
 | `get_tab_dom` | `readOnlyHint: true` | Redacted full-page DOM (`60k` chars), headings, open Shadow DOM, tables & controls |
 | `get_tab_console_errors` | `readOnlyHint: true` | Captured console errors/warnings with scrubbed secrets |
-| `get_tab_screenshot` | `readOnlyHint: true` | Direct MCP multimodal image block (viewport or 5-screen stitched full page) |
+| `get_tab_screenshot` | `readOnlyHint: true` | Direct MCP multimodal image block (viewport or 5-screen stitched full page; pixels are not OCR-redacted) |
 | `request_tab_action` | `destructiveHint: false` (human gate) | Queue `click`, `fill`, `scroll`, or `focus` into `pending_approval` |
 | `get_action_status` | `readOnlyHint: true` | Check `pending_approval`, `approved`, `rejected`, `cancelled`, or `failed` (supports `wait_seconds` long-poll up to 30s) |
 | `cancel_tab_action` | `idempotentHint: true` | Withdraw a `pending_approval` action before the user approves it |
@@ -143,7 +146,8 @@ python -m unittest discover -s tests -v
 
 ## Honest Limitations
 - Chrome restricts content script injection on `chrome://`, `edge://`, and Chrome Web Store gallery pages.
-- Requires running the lightweight local Python bridge (`127.0.0.1`) alongside Chrome (no cloud relay by design).
+- Local secret redaction scrubs **DOM text, console logs, and failed network summaries**; screenshots capture rendered pixels and are **not** OCR-redacted.
+- Requires running the lightweight local Python bridge (`127.0.0.1`) alongside Chrome (no cloud relay by design); concurrent IDE sessions need distinct `TABLENS_PORT` values (or `TABLENS_PORT=0`).
 
 ---
 

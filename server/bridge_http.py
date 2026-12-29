@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import hmac
 import json
+import os
 import secrets
+import socket
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
@@ -19,6 +21,17 @@ MAX_BODY_BYTES = 8 * 1024 * 1024
 
 def _is_allowed_extension_origin(origin: str) -> bool:
     return origin.startswith("chrome-extension://") or origin.startswith("moz-extension://")
+
+
+class _LoopbackHTTPServer(ThreadingHTTPServer):
+    """Prevent Windows SO_REUSEADDR port hijacking while keeping POSIX TIME_WAIT reuse."""
+
+    allow_reuse_address = os.name != "nt"
+
+    def server_bind(self) -> None:
+        if os.name == "nt" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
 
 
 class TabLensBridgeServer:
@@ -223,7 +236,7 @@ class TabLensBridgeServer:
 
                 self._send_json(404, {"error": "not_found"}, cors_origin)
 
-        return ThreadingHTTPServer((host, port), BridgeHandler)
+        return _LoopbackHTTPServer((host, port), BridgeHandler)
 
     def start_background(self) -> None:
         if self._thread is not None:

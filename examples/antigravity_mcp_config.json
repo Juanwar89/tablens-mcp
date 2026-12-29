@@ -6,8 +6,8 @@
       "env": {
         "PYTHONPATH": "/absolute/path/to/tablens-mcp",
         "TABLENS_HOST": "127.0.0.1",
-        "TABLENS_PORT": "38471",
-        "TABLENS_TOKEN": "replace-with-a-long-random-secret-token"
+        "TABLENS_PORT": "${TABLENS_PORT:-38471}",
+        "TABLENS_TOKEN": "${TABLENS_TOKEN}"
       }
     }
   }
